@@ -1,0 +1,53 @@
+@extends('layouts.app')
+@section('title', 'Karyawan')
+@section('content')
+<h1 class="text-xl font-bold mb-3">Karyawan</h1>
+
+<div class="bg-white rounded-lg shadow p-4 mb-6 max-w-lg">
+  <h2 class="font-semibold mb-2">Daftarkan Akun Baru</h2>
+  <form method="POST" action="{{ route('admin.karyawan.store') }}" class="space-y-2">
+    @csrf
+    <input name="name" placeholder="Nama Karyawan" required maxlength="80" class="border rounded w-full p-2">
+    <input name="nik" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="NIK (8 digit)" value="{{ old('nik') }}" required class="border rounded w-full p-2">
+    <input name="password" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="Password (6 digit angka)" required class="border rounded w-full p-2">
+    <select name="grade" required class="border rounded w-full p-2">
+      <option value="3">Grade 3 - Kasir</option>
+      <option value="4">Grade 4 - Staff</option>
+      <option value="5">Grade 5 - Admin</option>
+    </select>
+    <button class="bg-green-600 text-white rounded px-4 py-2 w-full">Tambah</button>
+  </form>
+</div>
+
+<h2 class="font-semibold mb-2">Daftar Akun</h2>
+<div class="space-y-3">
+  @foreach($users as $u)
+  <div class="bg-white rounded-lg shadow p-4">
+    <form method="POST" action="{{ route('admin.karyawan.update', $u) }}" class="space-y-2">
+      @csrf @method('PUT')
+      <div class="grid grid-cols-2 gap-2">
+        <input name="name" value="{{ $u->name }}" placeholder="Nama Karyawan" required maxlength="80" class="border rounded p-2">
+        <input name="nik" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" oninput="this.value=this.value.replace(/\D/g,'')" value="{{ $u->email }}" placeholder="NIK (8 digit)" required class="border rounded p-2">
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <select name="grade" class="border rounded p-2">
+          <option value="3" @selected($u->grade == 3)>Grade 3 - Kasir</option>
+          <option value="4" @selected($u->grade == 4)>Grade 4 - Staff</option>
+          <option value="5" @selected($u->grade == 5)>Grade 5 - Admin</option>
+        </select>
+        <input name="password" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="Ganti password (6 digit)" class="border rounded p-2">
+      </div>
+      <div class="flex gap-2">
+        <button class="bg-blue-600 text-white text-sm px-3 py-1 rounded">Simpan</button>
+        @if($u->id !== auth()->id())
+        <button type="button" onclick="document.getElementById('del-{{ $u->id }}').submit()" class="bg-red-600 text-white text-sm px-3 py-1 rounded">Hapus</button>
+        @endif
+      </div>
+    </form>
+    @if($u->id !== auth()->id())
+    <form id="del-{{ $u->id }}" method="POST" action="{{ route('admin.karyawan.destroy', $u) }}" class="hidden" onsubmit="return confirm('Hapus akun {{ $u->name }}?')">@csrf @method('DELETE')</form>
+    @endif
+  </div>
+  @endforeach
+</div>
+@endsection

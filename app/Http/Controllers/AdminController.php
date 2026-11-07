@@ -1,0 +1,384 @@
+<?php
+namespace App\Http\Controllers;
+
+use Illuminate\Support\Facades\Storage;
+use App\Models\{DiningTable, Menu, Order, Shift, User, DayClosure, MenuAddonGroup, MenuAddonOption, Setting};
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+class AdminController extends Controller {
+    public function tables() { return view('admin.tables', ['tables' => DiningTable::orderBy('name')->get()]); }
+    public function tableStore(Request $r) {
+        $d = $r->validate(['name' => 'required|max:50']);
+        DiningTable::create($d + ['token' => Str::random(24)]);
+        return back()->with('ok', 'Meja/QR ditambahkan');
+    }
+    public function tableUpdate(Request $r, DiningTable $table) {
+        $d = $r->validate(['name' => 'required|max:50']);
+        $table->update($d + ['is_active' => $r->boolean('is_active')]);
+        if ($r->boolean('regen')) $table->update(['token' => Str::random(24)]);
+        return back()->with('ok', 'Meja diupdate');
+    }
+    public function tableDestroy(DiningTable $table) {
+        try { $table->delete(); } catch (\Throwable $e) { return back()->withErrors(['name' => 'Meja sudah punya pesanan, nonaktifkan saja.']); }
+        return back()->with('ok', 'Meja dihapus');
+    }
+    public function qr() { return view('admin.qr', ['tables' => DiningTable::where('is_active', true)->orderBy('name')->get()]); }
+    public function qrPrint(Request $r) {
+        $q = DiningTable::where('is_active', true)->orderBy('name');
+        if ($r->filled('ids')) {
+            $ids = array_filter(array_map('intval', explode(',', (string) $r->query('ids'))));
+            $q->whereIn('id', $ids);
+        }
+        return view('admin.qr_print', ['tables' => $q->get()]);
+    }
+
+    public function menus() { return view('admin.menus', ['menus' => Menu::with('addonGroups.options')->orderBy('category')->orderBy('name')->get()]); }
+    private function menuData(Request $r) {
+        $d = $r->validate([
+            'name' => 'required|max:80',
+            'category' => 'required|max:40',
+            'price' => 'required|integer|min:0',
+            'promo_price' => 'nullable|integer|min:0',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'image_2' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'description' => 'nullable|string|max:300',
+        ]);
+
+        unset($d['image'], $d['image_2']);
+
+        $d['is_available'] = $r->boolean('is_available');
+
+        return $d;
+    }
+
+    public function menuStore(Request $r) {
+        $d = $this->menuData($r);
+
+        if ($r->hasFile('image')) {
+            $d['image_url'] = '/storage/' . $r->file('image')->store('menus', 'public');
+        }
+
+        if ($r->hasFile('image_2')) {
+            $d['image_url_2'] = '/storage/' . $r->file('image_2')->store('menus', 'public');
+        }
+
+        Menu::create($d);
+
+        return back()->with('ok', 'Menu ditambahkan');
+    }
+
+    public function menuUpdate(Request $r, Menu $menu) {
+        $d = $this->menuData($r);
+
+        // Upload hanya jika file baru dipilih.
+        // Jika kosong, gambar lama tetap dipertahankan.
+        if ($r->hasFile('image')) {
+            if ($menu->image_url && str_starts_with($menu->image_url, '/storage/')) {
+                $oldPath = str_replace('/storage/', '', $menu->image_url);
+                if (Storage::disk('public')->exists($oldPath)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
+            }
+
+            $d['image_url'] = '/storage/' . $r->file('image')->store('menus', 'public');
+        }
+
+        if ($r->hasFile('image_2')) {
+            if ($menu->image_url_2 && str_starts_with($menu->image_url_2, '/storage/')) {
+                $oldPath = str_replace('/storage/', '', $menu->image_url_2);
+                if (Storage::disk('public')->exists($oldPath)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
+            }
+
+            $d['image_url_2'] = '/storage/' . $r->file('image_2')->store('menus', 'public');
+        }
+
+        $r->validate([
+            'addon_groups' => 'nullable|array',
+            'addon_groups.*.id' => 'nullable|integer',
+            'addon_groups.*.name' => 'required|string|max:60',
+            'addon_groups.*.type' => 'required|in:single,multiple',
+            'addon_groups.*.is_required' => 'nullable|boolean',
+            'addon_groups.*.options' => 'nullable|array',
+            'addon_groups.*.options.*.id' => 'nullable|integer',
+            'addon_groups.*.options.*.name' => 'required|string|max:60',
+            'addon_groups.*.options.*.price' => 'required|integer|min:0',
+            'addon_groups.*.options.*.is_default' => 'nullable|boolean',
+        ]);
+
+        DB::transaction(function () use ($r, $menu, $d) {
+            $menu->update($d);
+
+            $incomingGroups = $r->input('addon_groups', []);
+
+            // Sinkronkan penghapusan: item yang dihapus dari editor ikut dihapus dari DB.
+            $keepGroupIds = collect($incomingGroups)
+                ->pluck('id')
+                ->filter()
+                ->map(fn ($id) => (int) $id);
+
+            $menu->addonGroups()
+                ->whereNotIn('id', $keepGroupIds->all())
+                ->delete();
+
+            foreach ($incomingGroups as $groupData) {
+                $groupId = !empty($groupData['id']) ? (int) $groupData['id'] : null;
+
+                if ($groupId) {
+                    $group = $menu->addonGroups()->whereKey($groupId)->first();
+                    if (!$group) continue;
+
+                    $group->update([
+                        'name' => $groupData['name'],
+                        'type' => $groupData['type'],
+                        'is_required' => !empty($groupData['is_required']),
+                    ]);
+                } else {
+                    $group = $menu->addonGroups()->create([
+                        'name' => $groupData['name'],
+                        'type' => $groupData['type'],
+                        'is_required' => !empty($groupData['is_required']),
+                    ]);
+                }
+
+                $incomingOptions = $groupData['options'] ?? [];
+                $keepOptionIds = collect($incomingOptions)
+                    ->pluck('id')
+                    ->filter()
+                    ->map(fn ($id) => (int) $id);
+
+                $group->options()
+                    ->whereNotIn('id', $keepOptionIds->all())
+                    ->delete();
+
+                foreach ($incomingOptions as $optionData) {
+                    $optionId = !empty($optionData['id']) ? (int) $optionData['id'] : null;
+
+                    if ($optionId) {
+                        $option = $group->options()->whereKey($optionId)->first();
+                        if (!$option) continue;
+
+                        $option->update([
+                            'name' => $optionData['name'],
+                            'price' => (int) $optionData['price'],
+                            'is_default' => !empty($optionData['is_default']),
+                        ]);
+                    } else {
+                        $group->options()->create([
+                            'name' => $optionData['name'],
+                            'price' => (int) $optionData['price'],
+                            'is_default' => !empty($optionData['is_default']),
+                        ]);
+                    }
+                }
+            }
+        });
+
+        return back()->with('ok', 'Menu dan tambahan berhasil disimpan');
+    }
+    public function menuDestroy(Menu $menu) {
+        foreach ([$menu->image_url, $menu->image_url_2] as $url) {
+            if ($url && str_starts_with($url, '/storage/')) {
+                Storage::disk('public')->delete(substr($url, strlen('/storage/')));
+            }
+        }
+        $menu->delete();
+        return back()->with('ok', 'Menu dihapus');
+    }
+
+    public function addonGroupStore(Request $r, Menu $menu) {
+        $d = $r->validate(['name' => 'required|max:60', 'type' => 'required|in:single,multiple']);
+        $menu->addonGroups()->create($d + ['is_required' => $r->boolean('is_required')]);
+        return back()->with('ok', 'Grup tambahan ditambahkan');
+    }
+    public function addonGroupDestroy(MenuAddonGroup $group) {
+        $group->delete();
+        return back()->with('ok', 'Grup tambahan dihapus');
+    }
+    public function addonOptionStore(Request $r, MenuAddonGroup $group) {
+        $d = $r->validate(['name' => 'required|max:60', 'price' => 'required|integer|min:0']);
+        $group->options()->create($d + ['is_default' => $r->boolean('is_default')]);
+        return back()->with('ok', 'Opsi ditambahkan');
+    }
+    public function addonOptionDestroy(MenuAddonOption $option) {
+        $option->delete();
+        return back()->with('ok', 'Opsi dihapus');
+    }
+
+    public function laporan(Request $r) {
+        $r->validate(['date' => 'nullable|date_format:Y-m-d']);
+        $date = $r->input('date') ? Carbon::createFromFormat('Y-m-d', $r->input('date')) : now();
+        $dateStr = $date->format('Y-m-d');
+        $orders = Order::where('payment_status', 'paid')->whereDate('paid_at', $dateStr)->get();
+        $summary = [
+            'count' => $orders->count(),
+            'cash' => $orders->where('payment_method', 'cash')->sum('total'),
+            'qris' => $orders->where('payment_method', 'qris')->sum('total'),
+            'total' => $orders->sum('total'),
+        ];
+        $shifts = Shift::with('opener', 'closer')->where('status', 'closed')->whereDate('closed_at', $dateStr)->get();
+        $unpaidToday = Order::whereDate('created_at', $dateStr)->where('payment_status', 'unpaid')->count();
+        $dayClosure = DayClosure::with('closer')->where('closed_date', $dateStr)->first();
+        return view('admin.laporan', compact('date', 'orders', 'summary', 'shifts', 'unpaidToday', 'dayClosure'));
+    }
+
+    public function voidCodeForm() {
+        return view('admin.kode_void', ['result' => null]);
+    }
+    public function voidCodeGenerate(Request $r) {
+        $data = $r->validate([
+            'nik' => 'required|digits:8',
+            'order_code' => 'required|string|max:40',
+            'date' => 'required|date_format:Y-m-d',
+        ], [
+            'nik.digits' => 'NIK harus 8 digit angka',
+            'date.date_format' => 'Tanggal tidak valid',
+        ]);
+        $user = User::where('email', $data['nik'])->first();
+        if (!$user) {
+            return back()->withErrors(['nik' => 'NIK tidak terdaftar.'])->withInput();
+        }
+        $order = Order::with('table')->where('code', strtoupper(trim($data['order_code'])))->first();
+        if (!$order) {
+            return back()->withErrors(['order_code' => 'Kode pesanan tidak ditemukan.'])->withInput();
+        }
+        if ($order->status === 'void') {
+            return back()->withErrors(['order_code' => 'Pesanan ini sudah di-void.'])->withInput();
+        }
+        $code = \App\Support\VoidCode::format(\App\Support\VoidCode::make($user->email, $order->code, $data['date']));
+        return view('admin.kode_void', ['result' => [
+            'code' => $code, 'user' => $user, 'order' => $order, 'date' => $data['date'],
+        ]]);
+    }
+
+    public function histori(Request $r) {
+        $r->validate([
+            'start' => 'nullable|date_format:Y-m-d',
+            'end' => 'nullable|date_format:Y-m-d',
+        ]);
+        $start = $r->input('start') ? Carbon::createFromFormat('Y-m-d', $r->input('start'))->startOfDay() : now()->startOfDay();
+        $end = $r->input('end') ? Carbon::createFromFormat('Y-m-d', $r->input('end'))->endOfDay() : $start->copy()->endOfDay();
+        if ($end->lt($start)) { [$start, $end] = [$end->copy()->startOfDay(), $start->copy()->endOfDay()]; }
+        $orders = Order::with('table')->whereBetween('created_at', [$start, $end])->latest()->get();
+        return view('admin.histori', compact('orders', 'start', 'end'));
+    }
+
+    public function karyawan() {
+        $users = User::orderByDesc('id')->get();
+        return view('admin.karyawan', compact('users'));
+    }
+    public function karyawanStore(Request $r) {
+        $data = $r->validate([
+            'name' => 'required|max:80', 'nik' => 'required|digits:8|unique:users,email',
+            'password' => 'required|digits:6', 'grade' => 'required|in:3,4,5',
+        ], $this->karyawanMessages());
+        User::forceCreate([
+            'name' => $data['name'], 'email' => $data['nik'], 'password' => bcrypt($data['password']),
+            'role' => $data['grade'] == 3 ? 'karyawan' : 'admin', 'grade' => $data['grade'],
+        ]);
+        return back()->with('ok', 'Akun baru ditambahkan');
+    }
+    public function karyawanUpdate(Request $r, User $karyawan) {
+        $data = $r->validate([
+            'name' => 'required|max:80', 'nik' => 'required|digits:8|unique:users,email,' . $karyawan->id,
+            'password' => 'nullable|digits:6', 'grade' => 'required|in:3,4,5',
+        ], $this->karyawanMessages());
+        $update = [
+            'name' => $data['name'], 'email' => $data['nik'], 'grade' => $data['grade'],
+            'role' => $data['grade'] == 3 ? 'karyawan' : 'admin',
+        ];
+        if (!empty($data['password'])) $update['password'] = bcrypt($data['password']);
+        $karyawan->update($update);
+        return back()->with('ok', 'Data akun diupdate');
+    }
+    private function karyawanMessages(): array {
+        return [
+            'nik.required' => 'NIK wajib diisi',
+            'nik.digits' => 'NIK harus 8 digit angka',
+            'nik.unique' => 'NIK sudah terdaftar',
+            'password.required' => 'Password wajib diisi',
+            'password.digits' => 'Password harus 6 digit angka',
+        ];
+    }
+    public function karyawanDestroy(User $karyawan) {
+        if ($karyawan->id === auth()->id()) {
+            return back()->withErrors(['karyawan' => 'Tidak bisa menghapus akun sendiri yang sedang login.']);
+        }
+        $karyawan->delete();
+        return back()->with('ok', 'Akun dihapus');
+    }
+
+    public function pengaturanForm() {
+        return view('admin.pengaturan', [
+            'restaurant_name' => Setting::get('restaurant_name', "Gerobak TITIKTEMU"),
+            'restaurant_address' => Setting::get('restaurant_address', ''),
+            'contact_phone' => Setting::get('contact_phone', ''),
+            'tax_percent' => Setting::get('tax_percent', '0'),
+            'mode' => Setting::get('theme_mode', 'default'),
+            'color1' => Setting::get('theme_color1', '#0f172a'),
+            'color2' => Setting::get('theme_color2', '#0f172a'),
+            'gradient' => Setting::get('theme_gradient', '0') === '1',
+            'qr_expiry' => Setting::get('qr_expiry_minutes', '15'),
+            'sound_mode' => Setting::get('order_sound_mode', 'tts'),
+            'sound_text' => Setting::get('order_sound_text', 'Ada pesanan masuk, cek aplikasi sekarang'),
+            'sound_file' => Setting::get('order_sound_file', ''),
+        ]);
+    }
+    public function pengaturanUpdate(Request $r) {
+        $d = $r->validate([
+            'restaurant_name' => 'nullable|string|max:100',
+            'restaurant_address' => 'nullable|string|max:200',
+            'contact_phone' => 'nullable|string|max:50',
+            'tax_percent' => 'nullable|numeric|min:0|max:100',
+            'theme_mode' => 'required|in:default,orange,clean,custom',
+            'theme_color1' => 'nullable|string|max:20',
+            'theme_color2' => 'nullable|string|max:20',
+        ]);
+        Setting::set('restaurant_name', $d['restaurant_name'] ?? '');
+        Setting::set('restaurant_address', $d['restaurant_address'] ?? '');
+        Setting::set('contact_phone', $d['contact_phone'] ?? '');
+        Setting::set('tax_percent', $d['tax_percent'] ?? '0');
+        Setting::set('theme_mode', $d['theme_mode']);
+        if (!empty($d['theme_color1'])) Setting::set('theme_color1', $d['theme_color1']);
+        if (!empty($d['theme_color2'])) Setting::set('theme_color2', $d['theme_color2']);
+        Setting::set('theme_gradient', $r->boolean('theme_gradient') ? '1' : '0');
+        $x = $r->validate([
+            'qr_expiry_minutes' => 'nullable|integer|min:1|max:120',
+            'sound_mode' => 'nullable|in:tts,file',
+            'sound_text' => 'nullable|string|max:160',
+            'sound_file' => 'nullable|file|max:1024',
+        ], ['qr_expiry_minutes.*' => 'Durasi QR harus 1-120 menit', 'sound_file.max' => 'File suara maksimal 1 MB']);
+        if (!empty($x['qr_expiry_minutes'])) Setting::set('qr_expiry_minutes', (string) $x['qr_expiry_minutes']);
+        $oldSound = (string) Setting::get('order_sound_file', '');
+        $dropOld = function () use ($oldSound) {
+            if ($oldSound) Storage::disk('public')->delete(ltrim(preg_replace('#^/storage/#', '', $oldSound), '/'));
+        };
+        if ($r->hasFile('sound_file')) {
+            $f = $r->file('sound_file');
+            $ext = strtolower($f->getClientOriginalExtension());
+            $mime = (string) $f->getMimeType();
+            $okMime = str_starts_with($mime, 'audio/') || in_array($mime, ['video/mp4', 'video/webm', 'application/ogg'], true);
+            if (!in_array($ext, ['mp3', 'wav', 'ogg', 'oga', 'm4a', 'aac', 'webm'], true) || !$okMime) {
+                return back()->withErrors(['sound_file' => 'File suara ditolak: format harus mp3, wav, ogg, m4a, aac, atau webm.'])->withInput();
+            }
+            $path = $f->storeAs('sounds', 'order-' . time() . '.' . $ext, 'public');
+            Setting::set('order_sound_file', '/storage/' . $path);
+            $dropOld();
+        } elseif ($r->boolean('sound_remove')) {
+            Setting::set('order_sound_file', '');
+            $dropOld();
+        }
+        $mode = $x['sound_mode'] ?? 'tts';
+        $warn = '';
+        if ($mode === 'file' && !Setting::get('order_sound_file')) {
+            $mode = 'tts';
+            $warn = ' (mode file diganti ke teks karena belum ada file suara)';
+        }
+        Setting::set('order_sound_mode', $mode);
+        Setting::set('order_sound_text', trim((string) ($x['sound_text'] ?? '')) ?: 'Ada pesanan masuk, cek aplikasi sekarang');
+        return back()->with('ok', 'Pengaturan disimpan' . $warn);
+    }
+}

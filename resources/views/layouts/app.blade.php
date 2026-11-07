@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>@yield('title', 'QR Order')</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+@php
+  $themeMode = \App\Models\Setting::get('theme_mode', 'default');
+  $c1 = \App\Models\Setting::get('theme_color1', '#0f172a');
+  $c2 = \App\Models\Setting::get('theme_color2', '#0f172a');
+  $gradient = \App\Models\Setting::get('theme_gradient', '0') === '1';
+  $headerLight = false;
+  if ($themeMode === 'orange') { $c1 = '#ea580c'; $c2 = '#c2410c'; $gradient = false; }
+  elseif ($themeMode === 'clean') { $c1 = '#ffffff'; $c2 = '#ffffff'; $gradient = false; $headerLight = true; }
+  elseif ($themeMode === 'default') { $c1 = '#0f172a'; $c2 = '#0f172a'; $gradient = false; }
+  elseif ($themeMode === 'custom') {
+    $hex = ltrim($c1, '#');
+    if (strlen($hex) === 6) {
+      $rr = hexdec(substr($hex,0,2)); $gg = hexdec(substr($hex,2,2)); $bb = hexdec(substr($hex,4,2));
+      $lum = (0.299*$rr + 0.587*$gg + 0.114*$bb) / 255;
+      $headerLight = $lum > 0.6;
+    }
+  }
+  $headerBg = $gradient ? "linear-gradient(135deg, {$c1}, {$c2})" : $c1;
+  $headerTextClass = $headerLight ? 'text-slate-900' : 'text-white';
+@endphp
+<meta name="theme-color" content="{{ $c1 }}">
+<style>
+  [x-cloak]{display:none !important}
+  html,body{height:100%; margin:0}
+  body{display:flex; flex-direction:column}
+  :root{ --brand-primary: {{ $c1 }}; --brand-secondary: {{ $c2 }}; }
+</style>
+@yield('head')
+</head><body class="bg-gray-100 text-gray-800">
+
+@auth
+@php
+  $icons = [
+    'pesanan' => '<rect x="5" y="4" width="14" height="16" rx="2"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
+    'kalkulator' => '<rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><circle cx="8" cy="11" r="0.8" fill="currentColor" stroke="none"/><circle cx="12" cy="11" r="0.8" fill="currentColor" stroke="none"/><circle cx="16" cy="11" r="0.8" fill="currentColor" stroke="none"/><circle cx="8" cy="14.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="0.8" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="0.8" fill="currentColor" stroke="none"/><circle cx="16" cy="18" r="0.8" fill="currentColor" stroke="none"/>',
+    'print' => '<rect x="6" y="9" width="12" height="7" rx="1"/><path d="M8 9V5h8v4"/><rect x="8" y="16" width="8" height="4" rx="0.5"/>',
+    'clerek' => '<rect x="4" y="7" width="16" height="11" rx="2"/><path d="M4 10h16"/><circle cx="16" cy="14" r="1.3"/>',
+    'eod' => '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    'done' => '<circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4"/>',
+    'meja' => '<rect x="3" y="6" width="18" height="3" rx="1"/><line x1="6" y1="9" x2="6" y2="19"/><line x1="18" y1="9" x2="18" y2="19"/>',
+    'menu' => '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 4v4l3-2 3 2V4"/>',
+    'laporan' => '<line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="8"/><line x1="18" y1="20" x2="18" y2="14"/><line x1="4" y1="20" x2="20" y2="20"/>',
+    'qr' => '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="18" width="2" height="2"/>',
+    'histori' => '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+    'karyawan' => '<circle cx="9" cy="8" r="3"/><circle cx="16" cy="9" r="2.3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/><path d="M14 14c2.5 0 5 1.5 5 5"/>',
+    'void' => '<circle cx="12" cy="12" r="8"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
+    'more' => '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>',
+    'gear' => '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.5 2 3.4 2.3-1c.6.5 1.3.9 2 1.2L10 21h4l.4-2.7c.7-.3 1.4-.7 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>',
+    'wa' => '<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.9A8 8 0 1 1 21 12z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.3-1.8-.9-.9.7c-.9-.4-1.6-1.1-2-2l.7-.9-.9-1.8z"/>',
+    'bell' => '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  ];
+
+  $isAdmin = auth()->user()->role === 'admin';
+  $latestNotifs = \App\Models\NotificationApp::latest()->limit(15)->get();
+
+  $allNavItems = [
+    ['key'=>'pesanan','icon'=>'pesanan','label'=>'Pesanan','routeName'=>'staff.orders','url'=>route('staff.orders')],
+    ['key'=>'kalkulator','icon'=>'kalkulator','label'=>'Kalkulator','action'=>'kalkulator'],
+  ];
+  if ($isAdmin) {
+    $allNavItems = array_merge($allNavItems, [
+      ['key'=>'meja','icon'=>'meja','label'=>'Meja','routeName'=>'admin.tables','url'=>route('admin.tables')],
+      ['key'=>'menu','icon'=>'menu','label'=>'Menu','routeName'=>'admin.menus','url'=>route('admin.menus')],
+      ['key'=>'laporan','icon'=>'laporan','label'=>'Laporan','routeName'=>'admin.laporan','url'=>route('admin.laporan')],
+      ['key'=>'selesai','icon'=>'done','label'=>'Selesai','routeName'=>'staff.done','url'=>route('staff.done')],
+    ]);
+  }
+  $allNavItems = array_merge($allNavItems, [
+    ['key'=>'reprint','icon'=>'print','label'=>'Reprint','action'=>'reprint'],
+    ['key'=>'clerek','icon'=>'clerek','label'=>'Clerek','action'=>'clerek'],
+    ['key'=>'eod','icon'=>'eod','label'=>'EOD','routeName'=>'staff.eod','url'=>route('staff.eod')],
+  ]);
+  if ($isAdmin) {
+    $allNavItems = array_merge($allNavItems, [
+      ['key'=>'qr','icon'=>'qr','label'=>'QR','routeName'=>'admin.qr','url'=>route('admin.qr')],
+      ['key'=>'histori','icon'=>'histori','label'=>'Histori','routeName'=>'admin.histori','url'=>route('admin.histori')],
+      ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'admin.voidcode','url'=>route('admin.voidcode')],
+      ['key'=>'karyawan','icon'=>'karyawan','label'=>'Karyawan','routeName'=>'admin.karyawan','url'=>route('admin.karyawan')],
+      ['key'=>'pengaturan','icon'=>'gear','label'=>'Pengaturan','routeName'=>'admin.pengaturan','url'=>route('admin.pengaturan')],
+      ['key'=>'wa','icon'=>'wa','label'=>'Atur WA','routeName'=>'admin.wa','url'=>route('admin.wa')],
+    ]);
+  }
+  if ((int) auth()->user()->grade >= 4) {
+    $allNavItems[] = ['key'=>'kirimnotif','icon'=>'bell','label'=>'Kirim Notifikasi','action'=>'notif'];
+  }
+@endphp
+
+<div x-data="{
+      settingsOpen:false, drawerOpen:false, reprintOpen:false, notifOpen:false, notifPanelOpen:false, hasUnread:false,
+      kalkulatorOpen:false, clerekOpen:false, clerekStep2Open:false, clerekNik:'', clerekPassword:''
+    }"
+     x-init="hasUnread = window.__checkUnread ? window.__checkUnread() : false"
+     class="print:hidden contents">
+
+  <header class="shrink-0 {{ $headerTextClass }} px-3 py-3 flex items-center justify-between text-xs relative w-full"
+    style="background:{{ $headerBg }}; padding-top:calc(0.75rem + env(safe-area-inset-top,0px)); {{ $themeMode==='clean' ? 'border-bottom:1px solid #e5e7eb;' : '' }}">
+    <div class="flex flex-col leading-tight min-w-0">
+      <span class="truncate font-medium">{{ auth()->user()->name }} · {{ auth()->user()->email }}</span>
+      <span class="{{ $headerLight ? 'text-slate-500' : 'text-slate-400' }}"><span id="hdr-clock">{{ now()->format('H:i') }}</span> · {{ now()->format('d/m/Y') }}</span>
+    </div>
+    <div class="font-bold text-sm tracking-wide absolute left-1/2 -translate-x-1/2 leading-tight text-left whitespace-nowrap">
+      <div>Gerobak</div>
+      <div>TITIKTEMU</div>
+    </div>
+    <div class="flex items-center gap-3 shrink-0">
+      <div id="signal-indicator" title="Kualitas koneksi"></div>
+
+      <div class="relative">
+        <button type="button" class="p-1 relative"
+          @click="notifPanelOpen = !notifPanelOpen; if (notifPanelOpen) { window.__markNotifSeen(); hasUnread = false; }">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{!! $icons['bell'] !!}</svg>
+          <span x-show="hasUnread" x-cloak class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
+        </button>
+        <div x-show="notifPanelOpen" @click.outside="notifPanelOpen = false" x-cloak
+             class="absolute right-0 mt-2 bg-white text-slate-800 rounded-lg shadow-lg p-3 w-64 max-h-80 overflow-y-auto z-50 space-y-2">
+          <div class="flex justify-between items-center mb-1">
+            <h3 class="font-bold text-sm">Notifikasi</h3>
+            @if($latestNotifs->count() && (int) auth()->user()->grade >= 4)
+            <form method="POST" action="{{ route('staff.notifikasi.clear') }}" onsubmit="return confirm('Hapus semua notifikasi?')">
+              @csrf @method('DELETE')
+              <button class="text-xs text-red-600 underline">Hapus Semua</button>
+            </form>
+            @endif
+          </div>
+          @forelse($latestNotifs as $n)
+            <div class="border-b pb-2 last:border-0 flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold text-sm">{{ $n->title }}</div>
+                <div class="text-xs text-gray-600">{{ $n->message }}</div>
+                <div class="text-[10px] text-gray-400 mt-0.5">{{ $n->created_at->diffForHumans() }}</div>
+              </div>
+              @if((int) auth()->user()->grade >= 4)
+              <form method="POST" action="{{ route('staff.notifikasi.destroy', $n) }}">
+                @csrf @method('DELETE')
+                <button class="text-gray-400 hover:text-red-600 text-sm shrink-0">&times;</button>
+              </form>
+              @endif
+            </div>
+          @empty
+            <p class="text-xs text-gray-400">Belum ada notifikasi.</p>
+          @endforelse
+        </div>
+      </div>
+
+      <div class="relative">
+        <button @click="settingsOpen = !settingsOpen" type="button" class="p-1">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{!! $icons['gear'] !!}</svg>
+        </button>
+        <div x-show="settingsOpen" @click.outside="settingsOpen = false" x-cloak
+             class="absolute right-0 mt-2 bg-white text-slate-800 rounded-lg shadow-lg p-2 w-40 z-50 space-y-2">
+          <button type="button" data-sound-toggle data-short class="w-full bg-slate-200 rounded px-3 py-2 text-sm">Suara: Mati</button>
+          <button onclick="location.reload()" class="w-full bg-slate-200 rounded px-3 py-2 text-sm">Refresh</button>
+          <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button class="w-full bg-red-600 text-white rounded px-3 py-2 text-sm">Logout</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 overflow-y-auto w-full">
+    <div class="max-w-5xl mx-auto p-4">
+      @if(session('ok'))<div class="bg-green-100 text-green-800 p-3 rounded mb-4">{{ session('ok') }}</div>@endif
+      @if($errors->any())<div class="bg-red-100 text-red-800 p-3 rounded mb-4">{{ $errors->first() }}</div>@endif
+      @yield('content')
+    </div>
+  </main>
+
+  <nav id="bottom-nav" class="shrink-0 bg-white border-t flex w-full" style="padding-bottom:env(safe-area-inset-bottom,0px)"></nav>
+
+  <div x-show="drawerOpen" x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="drawerOpen=false"></div>
+    <div x-show="drawerOpen" x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+         class="absolute right-0 top-0 h-full w-64 max-w-[80vw] bg-white shadow-xl p-4 overflow-y-auto text-gray-800">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="font-bold">Menu Lainnya</h2>
+        <button @click="drawerOpen=false" class="text-xl">&times;</button>
+      </div>
+      <div id="drawer-items" class="space-y-1"></div>
+    </div>
+  </div>
+
+  <div x-show="reprintOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" @click.outside="reprintOpen=false">
+      <button @click="reprintOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
+      <h2 class="font-bold mb-3">Reprint Pesanan</h2>
+      <form method="GET" action="{{ route('staff.reprint') }}" class="flex gap-2">
+        <input name="code" placeholder="Ketik kode pesanan" class="flex-1 border rounded p-2 font-mono uppercase min-w-0" autocomplete="off" required>
+        <button class="bg-slate-800 text-white px-4 rounded shrink-0">Print</button>
+      </form>
+    </div>
+  </div>
+
+  <div x-show="notifOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" @click.outside="notifOpen=false">
+      <button @click="notifOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
+      <h2 class="font-bold mb-3">Kirim Notifikasi</h2>
+      <form method="POST" action="{{ route('staff.notifikasi.store') }}" class="space-y-2">
+        @csrf
+        <input name="title" placeholder="Judul" required maxlength="100" class="w-full border rounded p-2">
+        <textarea name="message" placeholder="Pesan" required maxlength="500" class="w-full border rounded p-2" rows="3"></textarea>
+        <button class="w-full bg-slate-800 text-white rounded px-4 py-2">Kirim</button>
+      </form>
+    </div>
+  </div>
+
+  <div x-show="kalkulatorOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-xs p-5 relative text-gray-800" @click.outside="kalkulatorOpen=false"
+         x-data="{
+           display: '0',
+           press(v) { if (this.display === '0' || this.display === 'Error') this.display = ''; this.display += v; },
+           clearAll() { this.display = '0'; },
+           del() { this.display = this.display.slice(0, -1) || '0'; },
+           calc() {
+             try {
+               const safe = this.display.replace(/[^-()\d/*+.]/g, '');
+               this.display = String(Function('return (' + safe + ')')());
+             } catch(e) { this.display = 'Error'; }
+           }
+         }">
+      <button @click="kalkulatorOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
+      <h2 class="font-bold mb-3">Kalkulator</h2>
+      <div class="bg-slate-900 text-white rounded-xl p-3 mb-3 text-right text-2xl font-mono break-all min-h-[2.5rem]" x-text="display"></div>
+      <div class="grid grid-cols-4 gap-2">
+        <button @click="clearAll()" class="col-span-2 bg-red-100 text-red-700 rounded-lg py-2 font-semibold">C</button>
+        <button @click="del()" class="bg-gray-200 rounded-lg py-2 font-semibold">⌫</button>
+        <button @click="press('/')" class="bg-amber-100 text-amber-700 rounded-lg py-2 font-semibold">÷</button>
+        <button @click="press('7')" class="bg-gray-50 rounded-lg py-2">7</button>
+        <button @click="press('8')" class="bg-gray-50 rounded-lg py-2">8</button>
+        <button @click="press('9')" class="bg-gray-50 rounded-lg py-2">9</button>
+        <button @click="press('*')" class="bg-amber-100 text-amber-700 rounded-lg py-2 font-semibold">×</button>
+        <button @click="press('4')" class="bg-gray-50 rounded-lg py-2">4</button>
+        <button @click="press('5')" class="bg-gray-50 rounded-lg py-2">5</button>
+        <button @click="press('6')" class="bg-gray-50 rounded-lg py-2">6</button>
+        <button @click="press('-')" class="bg-amber-100 text-amber-700 rounded-lg py-2 font-semibold">−</button>
+        <button @click="press('1')" class="bg-gray-50 rounded-lg py-2">1</button>
+        <button @click="press('2')" class="bg-gray-50 rounded-lg py-2">2</button>
+        <button @click="press('3')" class="bg-gray-50 rounded-lg py-2">3</button>
+        <button @click="press('+')" class="bg-amber-100 text-amber-700 rounded-lg py-2 font-semibold">+</button>
+        <button @click="press('0')" class="col-span-2 bg-gray-50 rounded-lg py-2">0</button>
+        <button @click="press('.')" class="bg-gray-50 rounded-lg py-2">.</button>
+        <button @click="calc()" class="bg-green-600 text-white rounded-lg py-2 font-semibold">=</button>
+      </div>
+    </div>
+  </div>
+
+  <div x-show="clerekOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" @click.outside="clerekOpen=false">
+      <button @click="clerekOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
+      <h2 class="font-bold mb-3">Clerek Kasir</h2>
+      <div class="space-y-2">
+        <input type="text" inputmode="numeric" maxlength="8" x-model="clerekNik" @input="clerekNik = clerekNik.replace(/\D/g,'')" placeholder="Input NIK Kasir (8 digit)" class="w-full border rounded p-2">
+        <input type="password" inputmode="numeric" maxlength="6" x-model="clerekPassword" @input="clerekPassword = clerekPassword.replace(/\D/g,'')" placeholder="Password 6 digit (kosongkan jika untuk kasir lain sebagai admin)" class="w-full border rounded p-2">
+        <button type="button" @click="clerekOpen=false; clerekStep2Open=true" :disabled="!clerekNik"
+          class="w-full bg-slate-800 text-white rounded px-4 py-2 disabled:opacity-50">Lanjut</button>
+      </div>
+    </div>
+  </div>
+
+  <div x-show="clerekStep2Open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" @click.outside="clerekStep2Open=false">
+      <button @click="clerekStep2Open=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
+      <h2 class="font-bold mb-3">Tutup Shift</h2>
+      <form method="POST" action="{{ route('staff.shift.close') }}" class="space-y-2">
+        @csrf
+        <input type="hidden" name="username" :value="clerekNik">
+        <input type="hidden" name="password" :value="clerekPassword">
+        <input type="number" name="setoran" required min="0" placeholder="Jumlah Setoran Online" class="w-full border rounded p-2">
+        <textarea name="notes" placeholder="Catatan (opsional)" class="w-full border rounded p-2 text-sm" rows="2"></textarea>
+        <button class="w-full bg-red-600 text-white rounded px-4 py-2 font-semibold">Proses</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__latestNotifId = {{ $latestNotifs->max('id') ?? 0 }};
+window.__checkUnread = function () {
+  const seen = parseInt(localStorage.getItem('notif_seen_id') || '0', 10);
+  return window.__latestNotifId > seen;
+};
+window.__markNotifSeen = function () {
+  try { localStorage.setItem('notif_seen_id', String(window.__latestNotifId)); } catch(e) {}
+};
+
+(function () {
+  const items = @json($allNavItems);
+  const iconPaths = @json($icons);
+  const currentRoute = @json(request()->route()?->getName());
+  const storageKey = 'menuUsage_' + @json(auth()->user()->role) + '_' + @json((string) auth()->user()->grade);
+
+  function getCounts() { try { return JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch(e) { return {}; } }
+  function bump(key) {
+    try { const c = getCounts(); c[key] = (c[key] || 0) + 1; localStorage.setItem(storageKey, JSON.stringify(c)); } catch(e) {}
+  }
+  window.__bumpMenuUsage = bump;
+
+  const counts = getCounts();
+  const sorted = items.map((it, i) => ({ it, i })).sort((a, b) => {
+    const diff = (counts[b.it.key] || 0) - (counts[a.it.key] || 0);
+    return diff !== 0 ? diff : a.i - b.i;
+  }).map(x => x.it);
+
+  const primary = sorted.slice(0, 4);
+  const rest = sorted.slice(4);
+
+  function svg(key) {
+    return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + iconPaths[key] + '</svg>';
+  }
+  function isActive(item) { return item.routeName && currentRoute === item.routeName; }
+  function actionAttr(item) {
+    if (item.action === 'reprint') return 'x-on:click="reprintOpen=true"';
+    if (item.action === 'notif') return 'x-on:click="notifOpen=true"';
+    if (item.action === 'kalkulator') return 'x-on:click="kalkulatorOpen=true"';
+    if (item.action === 'clerek') return 'x-on:click="clerekOpen=true"';
+    return '';
+  }
+  function actionAttrDrawer(item) {
+    if (item.action === 'reprint') return 'x-on:click="drawerOpen=false; reprintOpen=true"';
+    if (item.action === 'notif') return 'x-on:click="drawerOpen=false; notifOpen=true"';
+    if (item.action === 'kalkulator') return 'x-on:click="drawerOpen=false; kalkulatorOpen=true"';
+    if (item.action === 'clerek') return 'x-on:click="drawerOpen=false; clerekOpen=true"';
+    return '';
+  }
+
+  let navHtml = '';
+  primary.forEach(item => {
+    const active = isActive(item);
+    const style = active ? 'style="color:var(--brand-primary)"' : '';
+    const cls = 'flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] ' + (active ? 'bg-slate-50' : 'text-slate-500');
+    if (item.action) {
+      navHtml += `<button type="button" ${style} onclick="__bumpMenuUsage('${item.key}')" ${actionAttr(item)} class="${cls}">${svg(item.icon)}${item.label}</button>`;
+    } else {
+      navHtml += `<a href="${item.url}" ${style} onclick="__bumpMenuUsage('${item.key}')" class="${cls}">${svg(item.icon)}${item.label}</a>`;
+    }
+  });
+  if (rest.length > 0) {
+    const moreActive = rest.some(isActive);
+    navHtml += `<button type="button" x-on:click="drawerOpen=true" class="flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] ${moreActive ? 'bg-slate-50' : 'text-slate-500'}">${svg('more')}Lainnya</button>`;
+  }
+  document.getElementById('bottom-nav').innerHTML = navHtml;
+
+  const drawerEl = document.getElementById('drawer-items');
+  if (drawerEl) {
+    let dhtml = '';
+    rest.forEach(item => {
+      const active = isActive(item);
+      const cls = 'w-full flex items-center gap-3 p-2 rounded hover:bg-gray-100 text-left ' + (active ? 'bg-slate-100 font-semibold' : '');
+      if (item.action) {
+        dhtml += `<button type="button" onclick="__bumpMenuUsage('${item.key}')" ${actionAttrDrawer(item)} class="${cls}">${svg(item.icon)}${item.label}</button>`;
+      } else {
+        dhtml += `<a href="${item.url}" onclick="__bumpMenuUsage('${item.key}')" class="${cls}">${svg(item.icon)}${item.label}</a>`;
+      }
+    });
+    drawerEl.innerHTML = dhtml;
+  }
+})();
+
+(function () {
+  function bars(n, color, grey) {
+    const heights = [5,8,11,14];
+    const ys = [9,6,3,0];
+    let svg = '<svg width="20" height="14" viewBox="0 0 20 14" fill="none" xmlns="http://www.w3.org/2000/svg">';
+    for (let i=0;i<4;i++) {
+      svg += `<rect x="${i*5}" y="${ys[i]}" width="3" height="${heights[i]}" rx="0.5" fill="${i < n ? color : grey}"/>`;
+    }
+    svg += '</svg>';
+    return svg;
+  }
+  function render() {
+    const el = document.getElementById('signal-indicator');
+    if (!el) return;
+    if (!navigator.onLine) { el.innerHTML = bars(0, '#ef4444', '#64748b'); el.title = 'Offline'; return; }
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    let n = 4, label = 'Online';
+    if (conn && conn.effectiveType) {
+      const map = { 'slow-2g': 1, '2g': 2, '3g': 3, '4g': 4 };
+      n = map[conn.effectiveType] || 4;
+      label = conn.effectiveType.toUpperCase();
+    }
+    el.innerHTML = bars(n, '#4ade80', '#64748b');
+    el.title = label;
+  }
+  render();
+  window.addEventListener('online', render);
+  window.addEventListener('offline', render);
+  if (navigator.connection) navigator.connection.addEventListener('change', render);
+  setInterval(render, 5000);
+})();
+
+(function () {
+  const el = document.getElementById('hdr-clock');
+  if (!el) return;
+  function tick() {
+    const d = new Date();
+    const t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    if (el.textContent !== t) el.textContent = t;
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+
+@php
+  $orderSoundCfg = [
+    'mode' => \App\Models\Setting::get('order_sound_mode', 'tts'),
+    'text' => \App\Models\Setting::get('order_sound_text', 'Ada pesanan masuk, cek aplikasi sekarang'),
+    'file' => \App\Models\Setting::get('order_sound_file', ''),
+  ];
+@endphp
+window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) !!};
+(function () {
+  const CFG = window.__orderSound || {};
+  const ON = 'order_sound_on', LAST = 'order_last_id';
+  const ls = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  const DEFAULT_TEXT = 'Ada pesanan masuk, cek aplikasi sekarang';
+
+  function labels() {
+    const on = ls.get(ON) === '1';
+    document.querySelectorAll('[data-sound-toggle]').forEach(b => {
+      b.textContent = b.hasAttribute('data-short')
+        ? (on ? 'Suara: Aktif' : 'Suara: Mati')
+        : (on ? '🔔 Suara pesanan: Aktif' : '🔇 Suara pesanan: Mati (ketuk untuk aktifkan)');
+    });
+  }
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return false;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'id-ID';
+      const vs = speechSynthesis.getVoices();
+      const v = vs.find(x => /^id/i.test(x.lang) && /google/i.test(x.name)) || vs.find(x => /^id/i.test(x.lang));
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+  function playUrl(url) {
+    try {
+      const p = new Audio(url).play();
+      return p && p.then ? p.then(() => true).catch(() => false) : Promise.resolve(true);
+    } catch (e) { return Promise.resolve(false); }
+  }
+  function playOrderSound() {
+    if (CFG.mode === 'file' && CFG.file) return playUrl(CFG.file);
+    return Promise.resolve(speak(CFG.text || DEFAULT_TEXT));
+  }
+  window.OrderSound = { speak: speak, playUrl: playUrl, play: playOrderSound };
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-sound-toggle]');
+    if (!b) return;
+    const was = ls.get(ON) === '1';
+    ls.set(ON, was ? '0' : '1');
+    labels();
+    if (!was) playOrderSound();
+  });
+  labels();
+
+  function toast(msg, onTap) {
+    const old = document.getElementById('order-toast');
+    if (old) old.remove();
+    const t = document.createElement('div');
+    t.id = 'order-toast';
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;background:#0f172a;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.3)';
+    t.onclick = () => { if (onTap) onTap(); t.remove(); };
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 6000);
+  }
+
+  const route = @json(request()->route()?->getName());
+  const pollUrl = @json(route('staff.orders.poll'));
+  let busy = false;
+  const modalOpen = () => Array.prototype.some.call(document.querySelectorAll('[data-modal]'), e => getComputedStyle(e).display !== 'none');
+  const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+
+  async function poll() {
+    if (busy || document.hidden) return;
+    busy = true;
+    try {
+      const wantHtml = route === 'staff.orders';
+      const r = await fetch(pollUrl + (wantHtml ? '?html=1' : ''), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+      if (!r.ok) return;
+      const d = await r.json();
+      const prev = parseInt(ls.get(LAST) || '', 10);
+      if (isNaN(prev) || d.latest < prev) {
+        ls.set(LAST, String(d.latest));
+      } else if (d.latest > prev) {
+        ls.set(LAST, String(d.latest));
+        if (ls.get(ON) === '1') {
+          playOrderSound().then(ok => { if (!ok) toast('Pesanan baru masuk. Ketuk untuk bunyikan suara', playOrderSound); });
+        } else {
+          toast('Pesanan baru masuk');
+        }
+      }
+      const box = document.getElementById('orders-list');
+      if (wantHtml && box && d.html && d.sig !== box.dataset.sig && !modalOpen() && !typing()) {
+        box.innerHTML = d.html;
+        box.dataset.sig = d.sig;
+      }
+    } catch (e) {
+    } finally {
+      busy = false;
+    }
+  }
+  setInterval(poll, 6000);
+  poll();
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+</script>
+@endauth
+
+@guest
+<main class="flex-1 w-full">
+  <div class="max-w-5xl mx-auto p-4">
+    @if($errors->any())<div class="bg-red-100 text-red-800 p-3 rounded mb-4">{{ $errors->first() }}</div>@endif
+    @yield('content')
+  </div>
+</main>
+@endguest
+
+</body></html>
