@@ -2,9 +2,9 @@ FROM php:8.4-apache
 
 RUN apt-get update && apt-get install -y \
     git unzip libzip-dev libpng-dev libjpeg62-turbo-dev \
-    libfreetype6-dev libicu-dev libonig-dev curl nodejs npm \
+    libfreetype6-dev libicu-dev libonig-dev libsqlite3-dev curl nodejs npm \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install pdo pdo_sqlite mbstring bcmath gd zip intl opcache \
+    && docker-php-ext-install pdo_sqlite mbstring bcmath gd zip intl opcache \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
