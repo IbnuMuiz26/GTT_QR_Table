@@ -30,4 +30,4 @@ RUN printf '<Directory /var/www/html/public>\nAllowOverride All\nRequire all gra
 
 EXPOSE 80
 
-CMD ["apache2-foreground"]
+CMD ["sh", "-c", "php artisan migrate --force && apache2-foreground"]
