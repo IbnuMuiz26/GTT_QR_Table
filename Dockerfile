@@ -13,6 +13,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 
 COPY . .
+RUN if [ -L public/storage ]; then rm public/storage; elif [ -e public/storage ]; then rm -rf public/storage; fi \
+    && ln -s ../storage/app/public public/storage
 
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
     && npm install \
