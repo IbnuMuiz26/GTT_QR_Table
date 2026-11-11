@@ -46,7 +46,7 @@ class PaymentController extends Controller {
             }
             return (bool) $qrUrl;
         } catch (\Throwable $e) {
-            Log::channel('stderr')->error('QRIS: charge Midtrans gagal: ' . $e->getMessage(), ['order' => $order->code]);
+            Log::channel('stderr')->error('QRIS: charge Midtrans gagal: ' . $e->getMessage(), ['order' => $order->code, 'key' => substr((string) config('midtrans.server_key'), 0, 10) . '… len=' . strlen((string) config('midtrans.server_key')), 'prod' => var_export(config('midtrans.is_production'), true)]);
             report($e);
             return false;
         }
