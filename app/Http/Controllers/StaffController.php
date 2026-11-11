@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 use App\Services\WhatsApp;
 use App\Models\DayClosure;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Shift;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,14 +24,34 @@ class StaffController extends Controller {
             ->limit(5)->get()
             ->each(fn ($o) => QrisTools::isSettled($o) && $pay->markQrisPaid($o));
     }
+    /** Hapus pesanan belum bayar > 24 jam (dicek tiap 10 menit saat halaman kasir dibuka, tanpa cron). Yang ternyata sudah dibayar QRIS dilunasi, bukan dihapus. */
+    private function purgeStaleUnpaid(): void {
+        if (!Cache::add('purge-unpaid', 1, 600)) return;
+        $pay = app(PaymentController::class);
+        $stale = Order::where('payment_status', 'unpaid')->where('created_at', '<', now()->subHours(24))->limit(50)->get();
+        $ids = [];
+        foreach ($stale as $o) {
+            if ($o->payment_method === 'qris' && $o->midtrans_order_id && QrisTools::isSettled($o)) {
+                $pay->markQrisPaid($o);
+                continue;
+            }
+            $ids[] = $o->id;
+        }
+        if ($ids) {
+            OrderItem::whereIn('order_id', $ids)->delete();
+            Order::whereIn('id', $ids)->delete();
+        }
+    }
     public function orders() {
         $this->reconcileQris();
+        $this->purgeStaleUnpaid();
         $orders = Order::with('items', 'table')->queue()->oldest('paid_at')->get();
         $html = view('staff._orders_list', compact('orders'))->render();
         return view('staff.orders', ['html' => $html, 'sig' => md5($html)]);
     }
     public function poll(Request $r) {
         $this->reconcileQris();
+        $this->purgeStaleUnpaid();
         $data = [
             'latest' => (int) (Order::where('payment_status', 'paid')->latest('paid_at')->value('paid_at')?->timestamp ?? 0),
             'pending' => Order::queue()->count(),
