@@ -284,13 +284,15 @@ $menuJson = $menus->map(function ($m) {
     </template>
     <div class="max-w-md mx-auto space-y-2">
       <div class="grid grid-cols-2 gap-2">
-        <input name="customer_name" placeholder="Nama" required maxlength="60" class="w-full border rounded-lg p-2.5 text-sm">
+        <input name="customer_name" value="{{ old('customer_name') }}" autocomplete="name" placeholder="Nama" required maxlength="60" class="w-full border rounded-lg p-2.5 text-sm">
         <input name="note" placeholder="Catatan (opsional)" class="w-full border rounded-lg p-2.5 text-sm">
       </div>
       @if(\App\Models\Setting::get('wa_enabled', '0') === '1')
-      <input name="customer_phone" type="tel" inputmode="tel" maxlength="18"
-             placeholder="No. WhatsApp (opsional), link &amp; struk dikirim ke WA"
+      <input name="customer_phone" value="{{ old('customer_phone') }}" type="tel" inputmode="tel" autocomplete="tel" required maxlength="18"
+             pattern="^(\+?62|0)?8[0-9]{8,13}$" title="Contoh: 081234567890"
+             placeholder="No. WhatsApp (wajib), contoh 081234567890"
              class="w-full border rounded-lg p-2.5 text-sm">
+      <p class="text-xs text-gray-500 -mt-1">Link pembayaran &amp; struk dikirim ke WhatsApp ini.</p>
       @endif
       <div class="grid grid-cols-[20%_1fr] gap-2">
         <button type="button" @click="cartOpen=true"

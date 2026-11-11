@@ -81,7 +81,11 @@ class PaymentController extends Controller {
                 }
                 QrisTools::cancel($order);
             }
+            $wasCash = $order->payment_method === 'cash';
             $order->update(['payment_method' => 'cash', 'payment_qr_url' => null, 'payment_expires_at' => null]);
+            if (!$wasCash) {
+                dispatch(fn () => WhatsApp::cashPending($order->fresh()))->afterResponse();
+            }
         }
         return redirect()->route('order.success', $order->code)->with('ok', 'Silakan tunjukkan kode pesanan ke kasir untuk membayar.');
     }

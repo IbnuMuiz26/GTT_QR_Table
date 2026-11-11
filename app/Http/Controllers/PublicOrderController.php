@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\Services\WhatsApp;
-use App\Models\{DiningTable, Menu, Order};
+use App\Models\{DiningTable, Menu, Order, Setting};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -15,13 +15,17 @@ class PublicOrderController extends Controller {
     public function store(Request $r, $token) {
         $table = $this->table($token);
         $data = $r->validate([
-            'customer_name' => 'required|string|max:60', 'note' => 'nullable|string|max:300', 'customer_phone' => 'nullable|string|max:25',
+            'customer_name' => 'required|string|max:60', 'note' => 'nullable|string|max:300',
+            'customer_phone' => [
+                Setting::get('wa_enabled', '0') === '1' ? 'required' : 'nullable', 'string', 'max:25',
+                function ($attr, $v, $fail) { if (!WhatsApp::normalize($v)) $fail('Nomor WhatsApp tidak valid. Contoh: 081234567890'); },
+            ],
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|integer',
             'items.*.qty' => 'required|integer|min:1|max:50',
             'items.*.options' => 'nullable|array',
             'items.*.options.*' => 'integer',
-        ]);
+        ], ['customer_name.required' => 'Nama wajib diisi.', 'customer_phone.required' => 'Nomor WhatsApp wajib diisi.']);
         $menus = Menu::where('is_available', true)->with('addonGroups.options')
             ->whereIn('id', collect($data['items'])->pluck('id'))->get()->keyBy('id');
 
@@ -62,7 +66,6 @@ class PublicOrderController extends Controller {
             $o->items()->createMany($rows);
             return $o;
         });
-        dispatch(fn () => WhatsApp::orderCreated($order))->afterResponse();
         return redirect()->route('order.success', $order->code);
     }
     public function success($code) {

@@ -9,6 +9,8 @@ class WhatsApp
 {
     const COLS = 44;
     const TPL_ORDER = "Halo {nama}! \u{1F44B}\nPesanan kamu di {resto} sudah kami terima.\n\nKode: {kode}\nMeja: {meja}\nTotal: Rp {total}\n\nLihat pesanan: {link}\n\nTerima kasih!";
+    const TPL_CASH = "Halo {nama}! \u{1F44B}\nPesanan {kode} di {resto} sudah dicatat.\n\nTotal: Rp {total}\n\nBayar di kasir ya: sebutkan nama atau kode {kode}. Pesanan mulai dibuat setelah pembayaran.";
+    const TPL_CASH_QRIS = "\n\nMau bayar QRIS saja? Klik: {link_bayar}";
     const TPL_PAID = "Terima kasih {nama}! \u{2705}\nPembayaran pesanan {kode} di {resto} sudah lunas. Struk terlampir.\n\n{link}";
 
     public static function enabled(): bool
@@ -27,7 +29,7 @@ class WhatsApp
         return $d;
     }
 
-    public static function link(Order $o): ?string
+    private static function baseUrl(): ?string
     {
         $base = trim((string) Setting::get('wa_public_url', ''));
         if ($base === '') {
@@ -37,7 +39,20 @@ class WhatsApp
             if ($local) return null;
             $base = request()->getSchemeAndHttpHost();
         }
-        return rtrim($base, '/') . '/o/' . $o->code;
+        return rtrim($base, '/');
+    }
+
+    public static function link(Order $o): ?string
+    {
+        $b = self::baseUrl();
+        return $b === null ? null : $b . '/o/' . $o->code;
+    }
+
+    /** Link halaman bayar QRIS (otomatis membuat QR baru kalau belum ada) */
+    public static function linkBayar(Order $o): ?string
+    {
+        $b = self::baseUrl();
+        return $b === null ? null : $b . '/bayar/' . $o->code;
     }
 
     private static function vars(Order $o): array
@@ -95,6 +110,21 @@ class WhatsApp
             self::log($ok, $info, $o->code);
         } catch (\Throwable $e) {
             Log::warning('WA orderCreated: ' . $e->getMessage());
+        }
+    }
+
+    /** Dikirim saat pelanggan memilih bayar di kasir: info cara bayar + link kalau mau ganti ke QRIS */
+    public static function cashPending(Order $o): void
+    {
+        try {
+            if (!$o->customer_phone || !self::enabled() || Setting::get('wa_on_order', '1') !== '1') return;
+            $v = self::vars($o);
+            $v['link_bayar'] = self::linkBayar($o) ?? '';
+            $tpl = Setting::get('wa_tpl_cash', self::TPL_CASH) . ($v['link_bayar'] !== '' ? self::TPL_CASH_QRIS : '');
+            [$ok, $info] = self::send($o->customer_phone, self::render($tpl, $v));
+            self::log($ok, $info, $o->code);
+        } catch (\Throwable $e) {
+            Log::warning('WA cashPending: ' . $e->getMessage());
         }
     }
 
