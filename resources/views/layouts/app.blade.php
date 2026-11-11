@@ -487,7 +487,7 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
   const pollUrl = @json(route('staff.orders.poll'));
   let busy = false;
   const modalOpen = () => Array.prototype.some.call(document.querySelectorAll('[data-modal]'), e => getComputedStyle(e).display !== 'none');
-  const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+  const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.hasAttribute('data-search'); };
 
   async function poll() {
     if (busy || document.hidden) return;

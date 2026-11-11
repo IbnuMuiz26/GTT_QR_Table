@@ -23,6 +23,7 @@ Route::get('/shift-selesai/{shift}', [StaffController::class, 'shiftClosedPopup'
 Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('/', [StaffController::class, 'orders'])->name('orders');
     Route::get('/orders/poll', [StaffController::class, 'poll'])->name('orders.poll');
+    Route::get('/orders/cari', [StaffController::class, 'search'])->name('orders.search');
     Route::get('/selesai', [StaffController::class, 'done'])->name('done');
     Route::post('/orders/{order}/selesai', [StaffController::class, 'markDone'])->name('markDone');
     Route::post('/orders/{order}/lunas-cash', [StaffController::class, 'markPaidCash'])->name('markPaidCash');

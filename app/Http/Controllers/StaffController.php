@@ -42,6 +42,26 @@ class StaffController extends Controller {
         }
         return response()->json($data);
     }
+    public function search(Request $r) {
+        $q = trim((string) $r->query('q', ''));
+        $orders = collect();
+        if (mb_strlen($q) >= 2) {
+            $like = '%' . mb_strtolower(addcslashes($q, '%_\\')) . '%';
+            $pay = app(PaymentController::class);
+            $orders = Order::with('items', 'table')->where('payment_status', 'unpaid')->where('status', 'pending')
+                ->where(fn ($w) => $w->whereRaw('LOWER(code) LIKE ?', [$like])->orWhereRaw('LOWER(customer_name) LIKE ?', [$like]))
+                ->latest()->limit(8)->get()
+                ->reject(function ($o) use ($pay) {
+                    // QRIS yang ternyata sudah dibayar: langsung dilunasi, masuk antrean
+                    if ($o->payment_method === 'qris' && $o->midtrans_order_id && QrisTools::isSettled($o)) {
+                        $pay->markQrisPaid($o);
+                        return true;
+                    }
+                    return false;
+                });
+        }
+        return response()->json(['html' => view('staff._search_results', compact('orders', 'q'))->render()]);
+    }
     public function done() {
         $orders = Order::with('items', 'table')->where('status', 'done')->latest('done_at')->paginate(20);
         return view('staff.done', compact('orders'));

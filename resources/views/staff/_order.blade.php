@@ -36,18 +36,7 @@
     @endif
   </div>
 
-  <div x-show="payOpen" x-cloak data-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-xs p-5 relative" @click.outside="payOpen=false">
-      <button type="button" @click="payOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
-      <h3 class="font-bold mb-2">Bayar Cash - {{ $o->code }}</h3>
-      <p class="text-sm text-gray-500 mb-2">Total: Rp {{ number_format($o->total,0,',','.') }}</p>
-      <form method="POST" action="{{ route('staff.markPaidCash', $o) }}">
-        @csrf
-        <input type="number" name="cash_received" min="{{ $o->total }}" required placeholder="Uang diterima" class="w-full border rounded p-2 mb-2">
-        <button class="w-full bg-blue-600 text-white rounded px-3 py-2">Proses</button>
-      </form>
-    </div>
-  </div>
+  @include('staff._pay_modal')
 
   <div x-show="voidOpen" x-cloak data-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-xs p-5 relative" @click.outside="voidOpen=false">
