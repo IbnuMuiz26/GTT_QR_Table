@@ -99,7 +99,7 @@ class PaymentController extends Controller {
         ]);
     }
 
-    private function markQrisPaid(Order $order): void {
+    public function markQrisPaid(Order $order): void {
         if ($this->closed($order)) return;
 
         $shift = Shift::current();

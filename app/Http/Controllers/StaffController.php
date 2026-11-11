@@ -7,21 +7,36 @@ use App\Models\Shift;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use App\Support\QrisTools;
 use Illuminate\Support\Facades\RateLimiter;
 use App\Support\VoidCode;
 
 class StaffController extends Controller {
+    /** Cek QRIS yang sedang aktif ke Midtrans (dibatasi tiap 15 detik) supaya pesanan lunas tetap masuk antrean walau webhook belum terpasang. */
+    private function reconcileQris(): void {
+        if (!Cache::add('reconcile-qris', 1, 15)) return;
+        $pay = app(PaymentController::class);
+        Order::where('payment_status', 'unpaid')->where('payment_method', 'qris')
+            ->whereNotNull('midtrans_order_id')->where('payment_expires_at', '>=', now()->subMinutes(5))
+            ->limit(5)->get()
+            ->each(fn ($o) => QrisTools::isSettled($o) && $pay->markQrisPaid($o));
+    }
     public function orders() {
-        $orders = Order::with('items', 'table')->where('status', 'pending')->oldest()->get();
+        $this->reconcileQris();
+        $orders = Order::with('items', 'table')->queue()->oldest('paid_at')->get();
         $html = view('staff._orders_list', compact('orders'))->render();
         return view('staff.orders', ['html' => $html, 'sig' => md5($html)]);
     }
     public function poll(Request $r) {
-        $data = ['latest' => (int) Order::max('id'), 'pending' => Order::where('status', 'pending')->count()];
+        $this->reconcileQris();
+        $data = [
+            'latest' => (int) (Order::where('payment_status', 'paid')->latest('paid_at')->value('paid_at')?->timestamp ?? 0),
+            'pending' => Order::queue()->count(),
+        ];
         if ($r->boolean('html')) {
-            $orders = Order::with('items', 'table')->where('status', 'pending')->oldest()->get();
+            $orders = Order::with('items', 'table')->queue()->oldest('paid_at')->get();
             $data['html'] = view('staff._orders_list', compact('orders'))->render();
             $data['sig'] = md5($data['html']);
         }
