@@ -15,7 +15,7 @@ class PublicOrderController extends Controller {
     public function store(Request $r, $token) {
         $table = $this->table($token);
         $data = $r->validate([
-            'customer_name' => 'nullable|string|max:60', 'note' => 'nullable|string|max:300', 'customer_phone' => 'nullable|string|max:25',
+            'customer_name' => 'required|string|max:60', 'note' => 'nullable|string|max:300', 'customer_phone' => 'nullable|string|max:25',
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|integer',
             'items.*.qty' => 'required|integer|min:1|max:50',

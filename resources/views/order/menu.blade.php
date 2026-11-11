@@ -284,7 +284,7 @@ $menuJson = $menus->map(function ($m) {
     </template>
     <div class="max-w-md mx-auto space-y-2">
       <div class="grid grid-cols-2 gap-2">
-        <input name="customer_name" placeholder="Nama (opsional)" class="w-full border rounded-lg p-2.5 text-sm">
+        <input name="customer_name" placeholder="Nama" required maxlength="60" class="w-full border rounded-lg p-2.5 text-sm">
         <input name="note" placeholder="Catatan (opsional)" class="w-full border rounded-lg p-2.5 text-sm">
       </div>
       @if(\App\Models\Setting::get('wa_enabled', '0') === '1')
