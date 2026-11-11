@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\Shift;
 use App\Support\QrisTools;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Midtrans\Config;
 use Midtrans\CoreApi;
 
@@ -16,6 +17,10 @@ class PaymentController extends Controller {
 
     private function createQris(Order $order): bool {
         try {
+            if (!config('midtrans.server_key')) {
+                Log::channel('stderr')->error('QRIS: MIDTRANS_SERVER_KEY belum diset di environment', ['order' => $order->code]);
+                return false;
+            }
             QrisTools::setup();
             $minutes = max(1, min(120, (int) Setting::get('qr_expiry_minutes', 15)));
             $midtransId = $order->code . '-' . time();
@@ -36,8 +41,12 @@ class PaymentController extends Controller {
                 'payment_method' => 'qris',
                 'payment_expires_at' => $qrUrl ? now()->addMinutes($minutes) : null,
             ]);
+            if (!$qrUrl) {
+                Log::channel('stderr')->error('QRIS: respons Midtrans tanpa generate-qr-code', ['order' => $order->code, 'response' => json_encode($charge)]);
+            }
             return (bool) $qrUrl;
         } catch (\Throwable $e) {
+            Log::channel('stderr')->error('QRIS: charge Midtrans gagal: ' . $e->getMessage(), ['order' => $order->code]);
             report($e);
             return false;
         }
