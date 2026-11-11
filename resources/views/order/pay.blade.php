@@ -18,6 +18,10 @@
     @csrf
     <button class="w-full bg-slate-700 text-white rounded p-3 text-sm font-semibold">Ganti ke bayar di kasir</button>
   </form>
+  <form method="POST" action="{{ route('payment.cancel', $order->code) }}" onsubmit="return confirm('Batalkan pesanan ini?')">
+    @csrf
+    <button class="text-sm text-red-600 underline py-2">Batalkan pesanan</button>
+  </form>
 </div>
 <script>
 let left = {{ (int) $remaining }};

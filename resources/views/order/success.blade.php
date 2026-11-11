@@ -2,7 +2,8 @@
 @section('title', 'Pesanan diterima')
 @section('content')
 <div class="max-w-md mx-auto bg-white rounded-xl shadow p-6 text-center space-y-2">
-  <div class="text-4xl">📋</div><h1 class="text-xl font-bold">Pesanan diterima!</h1>
+  @php $isPaid = $order->payment_status === 'paid'; $isOpen = $order->status !== 'void' && !$isPaid; @endphp
+  <div class="text-4xl">{{ $isPaid ? '✅' : '📋' }}</div><h1 class="text-xl font-bold">{{ $isPaid ? 'Pesanan diterima!' : 'Pesanan dicatat' }}</h1>
   <p class="text-gray-500">{{ $order->table->name }}</p>
   <div class="text-2xl font-mono font-bold">{{ $order->code }}</div>
   <div class="text-left text-sm border-t pt-3">
@@ -25,6 +26,14 @@
     </form>
   @endif
 
-  <p class="text-xs text-gray-400">Simpan kode ini. Pesanan sedang disiapkan.</p>
+  @if($isOpen)
+  <form method="POST" action="{{ route('payment.cancel', $order->code) }}" onsubmit="return confirm('Batalkan pesanan ini?')">
+    @csrf
+    <button class="text-sm text-red-600 underline py-2">Batalkan pesanan</button>
+  </form>
+  <p class="text-xs text-gray-400">Simpan kode ini. Pesanan mulai dibuat setelah pembayaran.</p>
+  @else
+  <p class="text-xs text-gray-400">Simpan kode ini.{{ $isPaid ? ' Pesanan sedang disiapkan.' : '' }}</p>
+  @endif
 </div>
 @endsection

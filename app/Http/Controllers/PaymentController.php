@@ -90,6 +90,26 @@ class PaymentController extends Controller {
         return redirect()->route('order.success', $order->code)->with('ok', 'Silakan tunjukkan kode pesanan ke kasir untuk membayar.');
     }
 
+    /** Pelanggan membatalkan pesanan yang belum lunas. */
+    public function cancel(Order $order) {
+        if ($this->closed($order)) {
+            return redirect()->route('order.success', $order->code);
+        }
+        if ($order->payment_method === 'qris' && $order->midtrans_order_id) {
+            if (QrisTools::isSettled($order)) {
+                $this->markQrisPaid($order);
+                return redirect()->route('order.success', $order->code);
+            }
+            QrisTools::cancel($order);
+        }
+        $token = $order->table?->token;
+        $order->items()->delete();
+        $order->delete();
+        return $token
+            ? redirect()->route('order.menu', $token)->with('info', 'Pesanan dibatalkan.')
+            : redirect('/');
+    }
+
     public function status(Order $order) {
         if (!$this->closed($order) && $order->payment_method === 'qris' && $order->midtrans_order_id) {
             if (QrisTools::isSettled($order)) {
