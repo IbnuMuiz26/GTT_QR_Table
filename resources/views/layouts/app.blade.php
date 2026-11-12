@@ -77,7 +77,7 @@
     ['key'=>'histori','icon'=>'histori','label'=>'Histori','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
     ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'admin.voidcode','url'=>route('admin.voidcode'),'min'=>5],
     ['key'=>'karyawan','icon'=>'karyawan','label'=>'Karyawan','routeName'=>'admin.karyawan','url'=>route('admin.karyawan'),'min'=>5],
-    ['key'=>'pengaturan','icon'=>'gear','label'=>'Pengaturan','routeName'=>'staff.pengaturan','url'=>route('staff.pengaturan'),'min'=>4],
+    ['key'=>'pengaturan','icon'=>'gear','label'=>'Pengaturan','routeName'=>'admin.pengaturan','url'=>route('admin.pengaturan'),'min'=>5],
     ['key'=>'wa','icon'=>'wa','label'=>'Atur WA','routeName'=>'admin.wa','url'=>route('admin.wa'),'min'=>5],
     ['key'=>'kirimnotif','icon'=>'bell','label'=>'Kirim Notifikasi','action'=>'notif','min'=>4],
   ];

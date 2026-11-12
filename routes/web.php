@@ -48,15 +48,12 @@ Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff
         Route::get('/selesai', [StaffController::class, 'done'])->name('done');
         Route::get('/laporan', [AdminController::class, 'laporan'])->name('laporan');
         Route::get('/histori', [AdminController::class, 'histori'])->name('histori');
-        Route::get('/pengaturan', [AdminController::class, 'pengaturanForm'])->name('pengaturan');
-        Route::post('/pengaturan', [AdminController::class, 'pengaturanUpdate'])->name('pengaturan.update');
     });
 });
 
 // URL lama (sebelum Laporan/Histori/Pengaturan dipindah ke /staff)
 Route::redirect('/admin/laporan', '/staff/laporan');
 Route::redirect('/admin/histori', '/staff/histori');
-Route::redirect('/admin/pengaturan', '/staff/pengaturan');
 
 Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/meja', [AdminController::class, 'tables'])->name('tables');
@@ -79,6 +76,8 @@ Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('adm
     Route::post('/karyawan', [AdminController::class, 'karyawanStore'])->name('karyawan.store');
     Route::put('/karyawan/{karyawan}', [AdminController::class, 'karyawanUpdate'])->name('karyawan.update');
     Route::delete('/karyawan/{karyawan}', [AdminController::class, 'karyawanDestroy'])->name('karyawan.destroy');
+    Route::get('/pengaturan', [AdminController::class, 'pengaturanForm'])->name('pengaturan');
+    Route::post('/pengaturan', [AdminController::class, 'pengaturanUpdate'])->name('pengaturan.update');
     Route::get('/wa', [WaController::class, 'form'])->name('wa');
     Route::post('/wa', [WaController::class, 'update'])->name('wa.update');
     Route::post('/wa/test', [WaController::class, 'test'])->name('wa.test');
