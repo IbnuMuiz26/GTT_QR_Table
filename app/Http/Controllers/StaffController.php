@@ -104,8 +104,8 @@ class StaffController extends Controller {
         return back()->with('ok', "Pesanan {$order->code} selesai");
     }
     /**
-     * Void: Admin (5) tanpa batas; Staff (4) langsung sampai batas nominal, di atasnya butuh kode dari Admin;
-     * Kasir (3) selalu butuh kode dari Staff/Admin. Pemberi izin dicatat di pesanan (void_authorized_by).
+     * Void: Admin (5) tanpa batas dan tanpa kode; Staff (4) dan Kasir (3) selalu butuh kode void.
+     * Kode dari Staff hanya sampai batas nominal, di atasnya kode harus dari Admin. Pemberi izin dicatat di pesanan (void_authorized_by).
      */
     public function voidOrder(Request $r, Order $order) {
         $user = $r->user();
@@ -132,7 +132,7 @@ class StaffController extends Controller {
         $limit = VoidCode::staffLimit();
         $total = (int) $order->total;
 
-        if ($grade >= 5 || ($grade === 4 && $total <= $limit)) {
+        if ($grade >= 5) {
             $authorizer = $user; // wewenang sendiri
         } else {
             if (RateLimiter::tooManyAttempts($key, 5)) {

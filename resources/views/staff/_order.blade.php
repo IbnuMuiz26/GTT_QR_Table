@@ -45,7 +45,7 @@
   @php
     $vg = (int) auth()->user()->grade;
     $vlimit = \App\Support\VoidCode::staffLimit();
-    $needCode = $vg < 4 || ($vg === 4 && (int) $o->total > $vlimit);
+    $needCode = $vg < 5;
   @endphp
   <div x-show="voidOpen" x-cloak data-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-xs p-5 relative" @click.outside="voidOpen=false">
@@ -55,7 +55,16 @@
         @csrf
         <input type="hidden" name="void_order" value="{{ $o->id }}">
         @if($needCode)
-        <p class="text-sm text-gray-500 mb-2">{{ $vg === 4 ? 'Pesanan ini melebihi batas void Staff (Rp '.number_format($vlimit, 0, ',', '.').'). Masukkan kode void 8 digit dari Admin.' : 'Masukkan kode void 8 digit dari Staff/Admin.' }} Berlaku untuk NIK Anda, pesanan ini, dan hari ini.</p>
+        <p class="text-sm text-gray-500 mb-2">
+          @if($vg === 4 && (int) $o->total > $vlimit)
+            Pesanan ini melebihi batas void Staff (Rp {{ number_format($vlimit, 0, ',', '.') }}). Masukkan kode void 8 digit dari Admin.
+          @elseif($vg === 4)
+            Buat kode lewat menu Kode Void (untuk NIK Anda), lalu masukkan di sini.
+          @else
+            Masukkan kode void 8 digit dari Staff/Admin.
+          @endif
+          Berlaku untuk NIK Anda, pesanan ini, dan hari ini.
+        </p>
         <input x-ref="vc" name="void_code" inputmode="numeric" maxlength="8" autocomplete="off" required placeholder="Kode void"
                oninput="this.value=this.value.replace(/\D/g,'').slice(0,8)"
                class="w-full border rounded p-2 mb-2 text-center text-xl tracking-widest font-mono">
