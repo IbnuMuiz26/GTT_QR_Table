@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Ringkasan Pesanan')
 @section('content')
-<div class="max-w-md mx-auto pb-28" x-data='{ method: @json(old("payment_method", "qris")), busy: false }'>
+<div class="max-w-md mx-auto pb-28" x-data='{ method: @json(old("payment_method", "qris")), busy: false, all: false }'>
   <a href="{{ route('order.menu', $table->token) }}" class="text-sm text-gray-500">&larr; Ubah pesanan</a>
   <h1 class="text-xl font-bold mt-1">Ringkasan Pesanan</h1>
   <p class="text-sm text-gray-500 mb-3">{{ $table->name }}</p>
@@ -39,12 +39,17 @@
     </div>
 
     <div class="bg-white rounded-xl shadow p-4 mb-3 space-y-2">
-      <p class="font-semibold">Metode bayar</p>
-      <label class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'qris' ? 'border-green-600 bg-green-50' : 'border-slate-200'">
+      <div class="flex items-center justify-between">
+        <p class="font-semibold">Metode Pembayaran</p>
+        <button type="button" @click="all = !all" class="text-sm font-semibold" style="color:var(--brand-primary)">
+          <span x-text="all ? 'Ringkas' : 'Lihat Semua'"></span> <span class="inline-block transition-transform" :class="all ? '-rotate-90' : ''">&gt;</span>
+        </button>
+      </div>
+      <label x-show="all || method === 'qris'" class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'qris' ? 'border-green-600 bg-green-50' : 'border-slate-200'">
         <input type="radio" name="payment_method" value="qris" x-model="method" class="mt-1">
         <span><b>QRIS</b><span class="block text-sm text-gray-500">Bayar sekarang. Pesanan langsung diproses setelah lunas.</span></span>
       </label>
-      <label class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'cash' ? 'border-green-600 bg-green-50' : 'border-slate-200'">
+      <label x-show="all || method === 'cash'" x-cloak class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'cash' ? 'border-green-600 bg-green-50' : 'border-slate-200'">
         <input type="radio" name="payment_method" value="cash" x-model="method" class="mt-1">
         <span><b>Bayar di kasir</b><span class="block text-sm text-gray-500">Pesanan mulai dibuat setelah kamu membayar di kasir. Maksimal 1 pesanan belum dibayar.</span></span>
       </label>
@@ -53,8 +58,7 @@
     <div class="fixed bottom-0 left-0 right-0 bg-white border-t p-3 z-40">
       <div class="max-w-md mx-auto">
         <button :disabled="busy" class="w-full disabled:bg-gray-400 text-white rounded-xl p-3.5 font-semibold" style="background:var(--brand-primary)">
-          <span x-text="busy ? 'Memproses...' : (method === 'qris' ? 'Bayar QRIS' : 'Pesan, bayar di kasir')"></span>
-          <span x-show="!busy"> &middot; Rp {{ number_format($total, 0, ',', '.') }}</span>
+          <span x-text="busy ? 'Memproses...' : 'Bayar'"></span>
         </button>
       </div>
     </div>
