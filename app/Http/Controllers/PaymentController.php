@@ -74,6 +74,10 @@ class PaymentController extends Controller {
 
     public function cash(Order $order) {
         if (!$this->closed($order)) {
+            if ($order->payment_method !== 'cash' && $order->device_id
+                && ($open = Order::where('device_id', $order->device_id)->where('id', '!=', $order->id)->openCash()->latest()->first())) {
+                return redirect()->route('order.success', $open->code)->with('info', \App\Http\Controllers\PublicOrderController::LIMIT_MSG);
+            }
             if ($order->payment_method === 'qris' && $order->midtrans_order_id) {
                 if (QrisTools::isSettled($order)) {
                     $this->markQrisPaid($order);

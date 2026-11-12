@@ -10,6 +10,8 @@ Route::get('/login/nama', [AuthController::class, 'lookup'])->middleware('thrott
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/m/{token}', [PublicOrderController::class, 'menu'])->name('order.menu');
+Route::post('/m/{token}/ringkasan', [PublicOrderController::class, 'checkout'])->name('order.checkout');
+Route::get('/m/{token}/ringkasan', [PublicOrderController::class, 'summary'])->name('order.summary');
 Route::post('/m/{token}', [PublicOrderController::class, 'store'])->name('order.store');
 Route::get('/o/{code}', [PublicOrderController::class, 'success'])->name('order.success');
 

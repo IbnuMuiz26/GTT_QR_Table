@@ -271,7 +271,7 @@ $menuJson = $menus->map(function ($m) {
     </div>
   </div>
 
-  <form method="POST" action="{{ route('order.store', $table->token) }}" class="fixed bottom-0 left-0 right-0 bg-white border-t p-3 z-40">
+  <form method="POST" action="{{ route('order.checkout', $table->token) }}" class="fixed bottom-0 left-0 right-0 bg-white border-t p-3 z-40">
     @csrf
     <template x-for="(l, i) in lines" :key="l.key">
       <span>
@@ -283,17 +283,6 @@ $menuJson = $menus->map(function ($m) {
       </span>
     </template>
     <div class="max-w-md mx-auto space-y-2">
-      <div class="grid grid-cols-2 gap-2">
-        <input name="customer_name" value="{{ old('customer_name') }}" autocomplete="name" placeholder="Nama" required maxlength="60" class="w-full border rounded-lg p-2.5 text-sm">
-        <input name="note" placeholder="Catatan (opsional)" class="w-full border rounded-lg p-2.5 text-sm">
-      </div>
-      @if(\App\Models\Setting::get('wa_enabled', '0') === '1')
-      <input name="customer_phone" value="{{ old('customer_phone') }}" type="tel" inputmode="tel" autocomplete="tel" required maxlength="18"
-             pattern="^(\+?62|0)?8[0-9]{8,13}$" title="Contoh: 081234567890"
-             placeholder="No. WhatsApp (wajib), contoh 081234567890"
-             class="w-full border rounded-lg p-2.5 text-sm">
-      <p class="text-xs text-gray-500 -mt-1">Link pembayaran &amp; struk dikirim ke WhatsApp ini.</p>
-      @endif
       <div class="grid grid-cols-[20%_1fr] gap-2">
         <button type="button" @click="cartOpen=true"
                 class="relative w-full h-14 border rounded-xl p-3 font-semibold bg-white flex items-center justify-center gap-2"
@@ -351,6 +340,14 @@ function cart(menus) {
   return {
     menus,
     lines: [],
+    init() {
+      const k = 'gtt_cart_' + @json($table->token);
+      try {
+        const ids = new Set(this.menus.map(m => m.id));
+        this.lines = (JSON.parse(localStorage.getItem(k) || '[]') || []).filter(l => l && ids.has(l.menuId) && l.qty > 0);
+      } catch (e) {}
+      this.$watch('lines', v => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} });
+    },
     detailOpen: false,
     addonOpen: false,
     cartOpen: false,

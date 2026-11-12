@@ -533,6 +533,7 @@ if ('serviceWorker' in navigator) {
 @guest
 <main class="flex-1 w-full">
   <div class="max-w-5xl mx-auto p-4">
+    @if(session('cart_done'))<script>try{localStorage.removeItem('gtt_cart_'+@json(session('cart_done')))}catch(e){}</script>@endif
     @if(session('info'))<div class="bg-slate-200 text-slate-800 p-3 rounded mb-4">{{ session('info') }}</div>@endif
     @if($errors->any())<div class="bg-red-100 text-red-800 p-3 rounded mb-4">{{ $errors->first() }}</div>@endif
     @yield('content')
