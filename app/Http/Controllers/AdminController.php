@@ -248,8 +248,8 @@ class AdminController extends Controller {
         if ($order->status === 'void') {
             return back()->withErrors(['order_code' => 'Pesanan ini sudah di-void.'])->withInput();
         }
-        if ($order->payment_method === 'qris' && $order->payment_status === 'paid') {
-            return back()->withErrors(['order_code' => 'Pesanan QRIS yang sudah lunas tidak bisa di-void di aplikasi. Lakukan refund lewat dashboard Midtrans.'])->withInput();
+        if ($order->payment_method === 'qris') {
+            return back()->withErrors(['order_code' => 'Pesanan QRIS tidak bisa di-void di aplikasi. Koordinasikan dengan Admin (refund lewat dashboard Midtrans).'])->withInput();
         }
         $issuer = $r->user();
         $limit = \App\Support\VoidCode::staffLimit();

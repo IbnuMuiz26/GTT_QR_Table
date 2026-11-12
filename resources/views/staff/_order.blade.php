@@ -32,8 +32,8 @@
     @endif
     <a target="_blank" href="{{ route('staff.print', $o) }}" class="bg-slate-200 text-sm px-3 py-1 rounded">Print</a>
     @if($o->status !== 'void')
-    @if($o->payment_method === 'qris' && $o->payment_status === 'paid')
-    <span class="text-xs text-gray-500 self-center">QRIS lunas: refund lewat Midtrans</span>
+    @if($o->payment_method === 'qris')
+    <span class="text-xs text-gray-500 self-center">QRIS tidak bisa di-void. Hubungi Admin</span>
     @else
     <button type="button" @click="voidOpen=true; $nextTick(() => $refs.vc && $refs.vc.focus())" class="bg-red-100 text-red-700 text-sm px-3 py-1 rounded">Void</button>
     @endif

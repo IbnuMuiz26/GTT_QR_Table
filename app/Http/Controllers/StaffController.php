@@ -116,18 +116,9 @@ class StaffController extends Controller {
         if ($order->status === 'void') {
             return back()->with('ok', "Pesanan {$order->code} sudah di-void.");
         }
-        // QRIS: uang masuk ke Midtrans, jadi pesanan yang sudah lunas tidak boleh di-void (refund lewat dashboard Midtrans).
-        // QRIS belum lunas: QR dibatalkan supaya tidak bisa dibayar setelah pesanan di-void.
+        // QRIS tidak bisa di-void di aplikasi (uang ada di Midtrans). Koordinasi ke Admin untuk refund lewat dashboard Midtrans.
         if ($order->payment_method === 'qris') {
-            $paidNow = $order->payment_status === 'paid';
-            if (!$paidNow && $order->midtrans_order_id && QrisTools::isSettled($order)) {
-                app(PaymentController::class)->markQrisPaid($order);
-                $paidNow = true;
-            }
-            if ($paidNow) {
-                return $fail('Pesanan QRIS yang sudah lunas tidak bisa di-void di aplikasi. Lakukan refund lewat dashboard Midtrans.');
-            }
-            if ($order->midtrans_order_id) QrisTools::cancel($order);
+            return $fail('Pesanan QRIS tidak bisa di-void di aplikasi. Koordinasikan dengan Admin (refund lewat dashboard Midtrans).');
         }
         $limit = VoidCode::staffLimit();
         $total = (int) $order->total;
