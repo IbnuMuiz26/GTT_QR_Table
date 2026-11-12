@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Ringkasan Pesanan')
 @section('content')
-<div class="max-w-md mx-auto pb-28" x-data='{ method: @json(old("payment_method", "qris")), busy: false, all: false }'>
+<div class="max-w-md mx-auto pb-28" x-data='{ method: @json(old("payment_method", "qris")), busy: false, sheet: false }'>
   <a href="{{ route('order.menu', $table->token) }}" class="text-sm text-gray-500">&larr; Ubah pesanan</a>
   <h1 class="text-xl font-bold mt-1">Ringkasan Pesanan</h1>
   <p class="text-sm text-gray-500 mb-3">{{ $table->name }}</p>
@@ -41,18 +41,32 @@
     <div class="bg-white rounded-xl shadow p-4 mb-3 space-y-2">
       <div class="flex items-center justify-between">
         <p class="font-semibold">Metode Pembayaran</p>
-        <button type="button" @click="all = !all" class="text-sm font-semibold" style="color:var(--brand-primary)">
-          <span x-text="all ? 'Ringkas' : 'Lihat Semua'"></span> <span class="inline-block transition-transform" :class="all ? '-rotate-90' : ''">&gt;</span>
-        </button>
+        <button type="button" @click="sheet = true" class="text-sm font-semibold" style="color:var(--brand-primary)">Lihat Semua &gt;</button>
       </div>
-      <label x-show="all || method === 'qris'" class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'qris' ? 'border-green-600 bg-green-50' : 'border-slate-200'">
-        <input type="radio" name="payment_method" value="qris" x-model="method" class="mt-1">
-        <span><b>QRIS</b><span class="block text-sm text-gray-500">Bayar sekarang. Pesanan langsung diproses setelah lunas.</span></span>
-      </label>
-      <label x-show="all || method === 'cash'" x-cloak class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'cash' ? 'border-green-600 bg-green-50' : 'border-slate-200'">
-        <input type="radio" name="payment_method" value="cash" x-model="method" class="mt-1">
-        <span><b>Bayar di kasir</b><span class="block text-sm text-gray-500">Pesanan mulai dibuat setelah kamu membayar di kasir. Maksimal 1 pesanan belum dibayar.</span></span>
-      </label>
+      <button type="button" @click="sheet = true" class="w-full text-left flex items-start gap-3 p-3 rounded-xl border-2 border-green-600 bg-green-50">
+        <span>
+          <b x-text="method === 'qris' ? 'QRIS' : 'Bayar di kasir'"></b>
+          <span class="block text-sm text-gray-500" x-text="method === 'qris' ? 'Bayar sekarang. Pesanan langsung diproses setelah lunas.' : 'Pesanan mulai dibuat setelah kamu membayar di kasir.'"></span>
+        </span>
+      </button>
+    </div>
+
+    {{-- Popup pilihan metode (radio tetap di dalam form supaya terkirim) --}}
+    <div x-show="sheet" x-cloak class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/45" @keydown.escape.window="sheet = false">
+      <div class="bg-white rounded-t-3xl md:rounded-2xl w-full max-w-md p-5 space-y-3 shadow-xl" @click.outside="sheet = false">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold">Pilih Metode Pembayaran</h3>
+          <button type="button" @click="sheet = false" class="text-3xl leading-none text-gray-400" aria-label="Tutup">&times;</button>
+        </div>
+        <label class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'qris' ? 'border-green-600 bg-green-50' : 'border-slate-200'">
+          <input type="radio" name="payment_method" value="qris" x-model="method" @change="sheet = false" class="mt-1">
+          <span><b>QRIS</b><span class="block text-sm text-gray-500">Bayar sekarang. Pesanan langsung diproses setelah lunas.</span></span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'cash' ? 'border-green-600 bg-green-50' : 'border-slate-200'">
+          <input type="radio" name="payment_method" value="cash" x-model="method" @change="sheet = false" class="mt-1">
+          <span><b>Bayar di kasir</b><span class="block text-sm text-gray-500">Pesanan mulai dibuat setelah kamu membayar di kasir. Maksimal 1 pesanan belum dibayar.</span></span>
+        </label>
+      </div>
     </div>
 
     <div class="fixed bottom-0 left-0 right-0 bg-white border-t p-3 z-40">
