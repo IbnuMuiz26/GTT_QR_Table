@@ -48,12 +48,15 @@ Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff
         Route::get('/selesai', [StaffController::class, 'done'])->name('done');
         Route::get('/laporan', [AdminController::class, 'laporan'])->name('laporan');
         Route::get('/histori', [AdminController::class, 'histori'])->name('histori');
+        Route::get('/kode-void', [AdminController::class, 'voidCodeForm'])->name('voidcode');
+        Route::post('/kode-void', [AdminController::class, 'voidCodeGenerate'])->name('voidcode.generate');
     });
 });
 
 // URL lama (sebelum Laporan/Histori/Pengaturan dipindah ke /staff)
 Route::redirect('/admin/laporan', '/staff/laporan');
 Route::redirect('/admin/histori', '/staff/histori');
+Route::redirect('/admin/kode-void', '/staff/kode-void');
 
 Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/meja', [AdminController::class, 'tables'])->name('tables');
@@ -70,8 +73,6 @@ Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('adm
     Route::delete('/menu/addon-group/{group}', [AdminController::class, 'addonGroupDestroy'])->name('menus.addonGroup.destroy');
     Route::post('/menu/addon-group/{group}/option', [AdminController::class, 'addonOptionStore'])->name('menus.addonOption.store');
     Route::delete('/menu/addon-option/{option}', [AdminController::class, 'addonOptionDestroy'])->name('menus.addonOption.destroy');
-    Route::get('/kode-void', [AdminController::class, 'voidCodeForm'])->name('voidcode');
-    Route::post('/kode-void', [AdminController::class, 'voidCodeGenerate'])->name('voidcode.generate');
     Route::get('/karyawan', [AdminController::class, 'karyawan'])->name('karyawan');
     Route::post('/karyawan', [AdminController::class, 'karyawanStore'])->name('karyawan.store');
     Route::put('/karyawan/{karyawan}', [AdminController::class, 'karyawanUpdate'])->name('karyawan.update');

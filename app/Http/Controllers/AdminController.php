@@ -248,7 +248,12 @@ class AdminController extends Controller {
         if ($order->status === 'void') {
             return back()->withErrors(['order_code' => 'Pesanan ini sudah di-void.'])->withInput();
         }
-        $code = \App\Support\VoidCode::format(\App\Support\VoidCode::make($user->email, $order->code, $data['date']));
+        $issuer = $r->user();
+        $limit = \App\Support\VoidCode::staffLimit();
+        if ((int) $issuer->grade < 5 && (int) $order->total > $limit) {
+            return back()->withErrors(['order_code' => 'Pesanan ini melebihi batas void Staff (Rp ' . number_format($limit, 0, ',', '.') . '). Kode hanya bisa diterbitkan Admin.'])->withInput();
+        }
+        $code = \App\Support\VoidCode::format(\App\Support\VoidCode::make($user->email, $order->code, $data['date'], $issuer->email));
         return view('admin.kode_void', ['result' => [
             'code' => $code, 'user' => $user, 'order' => $order, 'date' => $data['date'],
         ]]);
@@ -262,7 +267,7 @@ class AdminController extends Controller {
         $start = $r->input('start') ? Carbon::createFromFormat('Y-m-d', $r->input('start'))->startOfDay() : now()->startOfDay();
         $end = $r->input('end') ? Carbon::createFromFormat('Y-m-d', $r->input('end'))->endOfDay() : $start->copy()->endOfDay();
         if ($end->lt($start)) { [$start, $end] = [$end->copy()->startOfDay(), $start->copy()->endOfDay()]; }
-        $orders = Order::with('table')->whereBetween('created_at', [$start, $end])->latest()->get();
+        $orders = Order::with('table', 'voider', 'voidAuthorizer')->whereBetween('created_at', [$start, $end])->latest()->get();
         return view('admin.histori', compact('orders', 'start', 'end'));
     }
 
@@ -322,6 +327,7 @@ class AdminController extends Controller {
             'color2' => Setting::get('theme_color2', '#0f172a'),
             'gradient' => Setting::get('theme_gradient', '0') === '1',
             'qr_expiry' => Setting::get('qr_expiry_minutes', '15'),
+            'void_limit' => Setting::get('void_limit_staff', '100000'),
             'sound_mode' => Setting::get('order_sound_mode', 'tts'),
             'sound_text' => Setting::get('order_sound_text', 'Ada pesanan masuk, cek aplikasi sekarang'),
             'sound_file' => Setting::get('order_sound_file', ''),
@@ -347,11 +353,13 @@ class AdminController extends Controller {
         Setting::set('theme_gradient', $r->boolean('theme_gradient') ? '1' : '0');
         $x = $r->validate([
             'qr_expiry_minutes' => 'nullable|integer|min:1|max:120',
+            'void_limit_staff' => 'nullable|integer|min:0|max:100000000',
             'sound_mode' => 'nullable|in:tts,file',
             'sound_text' => 'nullable|string|max:160',
             'sound_file' => 'nullable|file|max:1024',
         ], ['qr_expiry_minutes.*' => 'Durasi QR harus 1-120 menit', 'sound_file.max' => 'File suara maksimal 1 MB']);
         if (!empty($x['qr_expiry_minutes'])) Setting::set('qr_expiry_minutes', (string) $x['qr_expiry_minutes']);
+        if (isset($x['void_limit_staff'])) Setting::set('void_limit_staff', (string) $x['void_limit_staff']);
         $oldSound = (string) Setting::get('order_sound_file', '');
         $dropOld = function () use ($oldSound) {
             if ($oldSound) Storage::disk('public')->delete(ltrim(preg_replace('#^/storage/#', '', $oldSound), '/'));

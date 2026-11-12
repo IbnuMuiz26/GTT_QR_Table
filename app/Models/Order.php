@@ -11,5 +11,7 @@ class Order extends Model {
     public function items() { return $this->hasMany(OrderItem::class); }
     public function table() { return $this->belongsTo(DiningTable::class, 'dining_table_id'); }
     public function shift() { return $this->belongsTo(Shift::class); }
+    public function voider() { return $this->belongsTo(User::class, 'voided_by'); }
+    public function voidAuthorizer() { return $this->belongsTo(User::class, 'void_authorized_by'); }
     public function cashier() { return $this->belongsTo(User::class, 'cashier_id'); }
 }

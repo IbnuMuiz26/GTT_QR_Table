@@ -38,17 +38,26 @@
 
   @include('staff._pay_modal')
 
+  @php
+    $vg = (int) auth()->user()->grade;
+    $vlimit = \App\Support\VoidCode::staffLimit();
+    $needCode = $vg < 4 || ($vg === 4 && (int) $o->total > $vlimit);
+  @endphp
   <div x-show="voidOpen" x-cloak data-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-xs p-5 relative" @click.outside="voidOpen=false">
       <button type="button" @click="voidOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
       <h3 class="font-bold mb-1">Void Pesanan - {{ $o->code }}</h3>
-      <p class="text-sm text-gray-500 mb-2">Masukkan kode void 8 digit dari admin. Berlaku untuk NIK Anda, pesanan ini, dan hari ini.</p>
       <form method="POST" action="{{ route('staff.void', $o) }}">
         @csrf
         <input type="hidden" name="void_order" value="{{ $o->id }}">
+        @if($needCode)
+        <p class="text-sm text-gray-500 mb-2">{{ $vg === 4 ? 'Pesanan ini melebihi batas void Staff (Rp '.number_format($vlimit, 0, ',', '.').'). Masukkan kode void 8 digit dari Admin.' : 'Masukkan kode void 8 digit dari Staff/Admin.' }} Berlaku untuk NIK Anda, pesanan ini, dan hari ini.</p>
         <input x-ref="vc" name="void_code" inputmode="numeric" maxlength="8" autocomplete="off" required placeholder="Kode void"
                oninput="this.value=this.value.replace(/\D/g,'').slice(0,8)"
                class="w-full border rounded p-2 mb-2 text-center text-xl tracking-widest font-mono">
+        @else
+        <p class="text-sm text-gray-500 mb-3">Void pesanan ini (Rp {{ number_format($o->total, 0, ',', '.') }})? Tindakan ini tidak bisa dibatalkan.</p>
+        @endif
         @if(old('void_order') == $o->id && $errors->getBag('void')->any())
         <p class="text-sm text-red-600 mb-2">{{ $errors->getBag('void')->first() }}</p>
         @endif

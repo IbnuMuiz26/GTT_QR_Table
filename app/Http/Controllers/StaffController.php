@@ -5,6 +5,7 @@ use App\Models\DayClosure;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Shift;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -102,32 +103,49 @@ class StaffController extends Controller {
         $order->update(['status' => 'done', 'done_at' => now(), 'done_by' => $r->user()->id]);
         return back()->with('ok', "Pesanan {$order->code} selesai");
     }
+    /**
+     * Void: Admin (5) tanpa batas; Staff (4) langsung sampai batas nominal, di atasnya butuh kode dari Admin;
+     * Kasir (3) selalu butuh kode dari Staff/Admin. Pemberi izin dicatat di pesanan (void_authorized_by).
+     */
     public function voidOrder(Request $r, Order $order) {
         $user = $r->user();
+        $grade = (int) $user->grade;
         $key = 'void:' . $user->id;
         $fail = fn (string $msg) => back()->withErrors(['void_code' => $msg], 'void')->withInput(['void_order' => $order->id]);
 
         if ($order->status === 'void') {
             return back()->with('ok', "Pesanan {$order->code} sudah di-void.");
         }
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            return $fail('Terlalu banyak percobaan salah. Coba lagi ' . RateLimiter::availableIn($key) . ' detik lagi.');
+        $limit = VoidCode::staffLimit();
+        $total = (int) $order->total;
+
+        if ($grade >= 5 || ($grade === 4 && $total <= $limit)) {
+            $authorizer = $user; // wewenang sendiri
+        } else {
+            if (RateLimiter::tooManyAttempts($key, 5)) {
+                return $fail('Terlalu banyak percobaan salah. Coba lagi ' . RateLimiter::availableIn($key) . ' detik lagi.');
+            }
+            $code = (string) preg_replace('/\D/', '', (string) $r->input('void_code'));
+            if (strlen($code) !== 8) {
+                return $fail('Kode void harus 8 digit angka.');
+            }
+            $authorizer = VoidCode::findIssuer($user->email, $order->code, now()->format('Y-m-d'), $code, User::where('grade', '>=', 4)->get());
+            if (!$authorizer) {
+                RateLimiter::hit($key, 300);
+                return $fail('Kode void salah atau tidak berlaku (harus untuk NIK Anda, pesanan ini, dan tanggal hari ini).');
+            }
+            if ((int) $authorizer->grade < 5 && $total > $limit) {
+                return $fail('Pesanan ini melebihi batas void Staff (Rp ' . number_format($limit, 0, ',', '.') . '). Minta kode dari Admin.');
+            }
+            RateLimiter::clear($key);
         }
-        $code = (string) preg_replace('/\D/', '', (string) $r->input('void_code'));
-        if (strlen($code) !== 8) {
-            return $fail('Kode void harus 8 digit angka.');
-        }
-        if (!VoidCode::check($user->email, $order->code, now()->format('Y-m-d'), $code)) {
-            RateLimiter::hit($key, 300);
-            return $fail('Kode void salah atau tidak berlaku (harus untuk NIK Anda, pesanan ini, dan tanggal hari ini).');
-        }
-        RateLimiter::clear($key);
         $order->update([
             'void_prev_payment' => $order->payment_status,
             'status' => 'void',
             'payment_status' => 'void',
             'voided_at' => now(),
             'voided_by' => $user->id,
+            'void_authorized_by' => $authorizer->id,
         ]);
         return back()->with('ok', "Pesanan {$order->code} di-void.");
     }

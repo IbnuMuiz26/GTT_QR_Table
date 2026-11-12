@@ -33,6 +33,13 @@
     <p class="text-xs text-gray-500">Setelah waktu habis QR kedaluwarsa dan pelanggan bisa membuat QR baru. Kalau Midtrans menolak durasi khusus, dipakai bawaan 15 menit.</p>
   </div>
 
+  <div class="bg-white rounded-lg shadow p-4 space-y-2">
+    <h2 class="font-semibold mb-1">Void</h2>
+    <label class="text-sm block">Batas nominal void Staff (Rp)
+      <input name="void_limit_staff" type="number" min="0" step="1000" value="{{ $void_limit }}" class="w-full border rounded p-2 mt-1"></label>
+    <p class="text-xs text-gray-500">Staff (grade 4) bisa void langsung dan menerbitkan kode void untuk pesanan sampai nominal ini. Di atasnya hanya Admin. Admin tanpa batas.</p>
+  </div>
+
   <div class="bg-white rounded-lg shadow p-4 space-y-2" x-data="{ smode: '{{ $sound_mode }}' }">
     <h2 class="font-semibold mb-1">Suara Pesanan Baru</h2>
     <label class="flex items-center gap-2"><input type="radio" name="sound_mode" value="tts" x-model="smode"> Teks (suara bawaan HP)</label>

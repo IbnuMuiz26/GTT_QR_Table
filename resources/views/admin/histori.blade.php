@@ -27,6 +27,9 @@
         <div class="font-semibold">Rp {{ number_format($o->total,0,',','.') }}</div>
         @if($o->status === 'void')
         <div class="text-xs text-gray-500 font-semibold">VOID{{ $o->voided_at ? ' · '.$o->voided_at->format('d/m H:i') : '' }}</div>
+        @if($o->voider)
+        <div class="text-xs text-gray-500">Void: {{ $o->voider->name }} ({{ $o->voider->email }})@if($o->voidAuthorizer && $o->voidAuthorizer->id !== $o->voider->id) · izin: {{ $o->voidAuthorizer->name }} ({{ $o->voidAuthorizer->email }})@endif</div>
+        @endif
         @else
         <div class="text-xs {{ $o->payment_status === 'paid' ? 'text-green-600' : 'text-red-600' }}">
           {{ $o->payment_status === 'paid' ? 'Lunas · '.strtoupper($o->payment_method) : 'Belum bayar' }}

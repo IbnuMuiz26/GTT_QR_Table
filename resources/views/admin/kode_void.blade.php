@@ -9,6 +9,7 @@
   <div class="text-sm text-gray-500">Kode Void</div>
   <div class="text-4xl font-mono font-bold tracking-widest my-2 select-all">{{ $result['code'] }}</div>
   <div class="text-sm text-gray-600 space-y-0.5">
+    <div>Diterbitkan oleh {{ auth()->user()->name }} (NIK {{ auth()->user()->email }})</div>
     <div>NIK {{ $result['user']->email }} · {{ $result['user']->name }}</div>
     <div>Pesanan {{ $result['order']->code }} · {{ $result['order']->table->name ?? '-' }} · Rp {{ number_format($result['order']->total,0,',','.') }}</div>
     <div>{{ $result['order']->payment_status === 'paid' ? 'Lunas' : 'Belum bayar' }} · {{ $result['order']->status === 'done' ? 'Selesai' : 'Belum selesai' }}</div>
@@ -17,7 +18,11 @@
 </div>
 @endif
 
-<form method="POST" action="{{ route('admin.voidcode.generate') }}" class="bg-white rounded-xl shadow p-4 space-y-3">
+@if((int) auth()->user()->grade < 5)
+<p class="text-sm text-gray-600 bg-yellow-50 rounded p-3 mb-3">Staff bisa menerbitkan kode untuk pesanan sampai Rp {{ number_format(\App\Support\VoidCode::staffLimit(), 0, ',', '.') }}. Di atasnya hanya Admin.</p>
+@endif
+
+<form method="POST" action="{{ route('staff.voidcode.generate') }}" class="bg-white rounded-xl shadow p-4 space-y-3">
   @csrf
   <div>
     <label class="text-xs text-gray-500 block mb-1">NIK Karyawan yang akan void</label>
