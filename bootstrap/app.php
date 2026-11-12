@@ -13,7 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
-        $middleware->alias(['role' => \App\Http\Middleware\RoleMiddleware::class]);
+        $middleware->alias([
+            'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'grade' => \App\Http\Middleware\GradeMiddleware::class,
+        ]);
         $middleware->validateCsrfTokens(except: ["midtrans/notification"]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

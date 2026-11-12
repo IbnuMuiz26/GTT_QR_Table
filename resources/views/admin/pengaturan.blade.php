@@ -2,7 +2,7 @@
 @section('title', 'Pengaturan')
 @section('content')
 <h1 class="text-xl font-bold mb-3">Pengaturan</h1>
-<form method="POST" action="{{ route('admin.pengaturan.update') }}" enctype="multipart/form-data" class="space-y-4 max-w-md" x-data="{ mode: '{{ $mode }}' }">
+<form method="POST" action="{{ route('staff.pengaturan.update') }}" enctype="multipart/form-data" class="space-y-4 max-w-md" x-data="{ mode: '{{ $mode }}' }">
   @csrf
 
   <div class="bg-white rounded-lg shadow p-4 space-y-2">

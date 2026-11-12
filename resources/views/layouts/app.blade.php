@@ -59,39 +59,29 @@
     'bell' => '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
   ];
 
-  $isAdmin = auth()->user()->role === 'admin';
+  $grade = (int) auth()->user()->grade;
   $latestNotifs = \App\Models\NotificationApp::latest()->limit(15)->get();
 
+  // 'min' = grade minimal: 3 Kasir, 4 Staff, 5 Admin
   $allNavItems = [
     ['key'=>'pesanan','icon'=>'pesanan','label'=>'Pesanan','routeName'=>'staff.orders','url'=>route('staff.orders')],
     ['key'=>'kalkulator','icon'=>'kalkulator','label'=>'Kalkulator','action'=>'kalkulator'],
-  ];
-  if ($isAdmin) {
-    $allNavItems = array_merge($allNavItems, [
-      ['key'=>'meja','icon'=>'meja','label'=>'Meja','routeName'=>'admin.tables','url'=>route('admin.tables')],
-      ['key'=>'menu','icon'=>'menu','label'=>'Menu','routeName'=>'admin.menus','url'=>route('admin.menus')],
-      ['key'=>'laporan','icon'=>'laporan','label'=>'Laporan','routeName'=>'admin.laporan','url'=>route('admin.laporan')],
-      ['key'=>'selesai','icon'=>'done','label'=>'Selesai','routeName'=>'staff.done','url'=>route('staff.done')],
-    ]);
-  }
-  $allNavItems = array_merge($allNavItems, [
+    ['key'=>'meja','icon'=>'meja','label'=>'Meja','routeName'=>'admin.tables','url'=>route('admin.tables'),'min'=>5],
+    ['key'=>'menu','icon'=>'menu','label'=>'Menu','routeName'=>'admin.menus','url'=>route('admin.menus'),'min'=>5],
+    ['key'=>'laporan','icon'=>'laporan','label'=>'Laporan','routeName'=>'staff.laporan','url'=>route('staff.laporan'),'min'=>4],
+    ['key'=>'selesai','icon'=>'done','label'=>'Selesai','routeName'=>'staff.done','url'=>route('staff.done'),'min'=>4],
     ['key'=>'reprint','icon'=>'print','label'=>'Reprint','action'=>'reprint'],
     ['key'=>'clerek','icon'=>'clerek','label'=>'Clerek','action'=>'clerek'],
     ['key'=>'eod','icon'=>'eod','label'=>'EOD','routeName'=>'staff.eod','url'=>route('staff.eod')],
-  ]);
-  if ($isAdmin) {
-    $allNavItems = array_merge($allNavItems, [
-      ['key'=>'qr','icon'=>'qr','label'=>'QR','routeName'=>'admin.qr','url'=>route('admin.qr')],
-      ['key'=>'histori','icon'=>'histori','label'=>'Histori','routeName'=>'admin.histori','url'=>route('admin.histori')],
-      ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'admin.voidcode','url'=>route('admin.voidcode')],
-      ['key'=>'karyawan','icon'=>'karyawan','label'=>'Karyawan','routeName'=>'admin.karyawan','url'=>route('admin.karyawan')],
-      ['key'=>'pengaturan','icon'=>'gear','label'=>'Pengaturan','routeName'=>'admin.pengaturan','url'=>route('admin.pengaturan')],
-      ['key'=>'wa','icon'=>'wa','label'=>'Atur WA','routeName'=>'admin.wa','url'=>route('admin.wa')],
-    ]);
-  }
-  if ((int) auth()->user()->grade >= 4) {
-    $allNavItems[] = ['key'=>'kirimnotif','icon'=>'bell','label'=>'Kirim Notifikasi','action'=>'notif'];
-  }
+    ['key'=>'qr','icon'=>'qr','label'=>'QR','routeName'=>'admin.qr','url'=>route('admin.qr'),'min'=>5],
+    ['key'=>'histori','icon'=>'histori','label'=>'Histori','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
+    ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'admin.voidcode','url'=>route('admin.voidcode'),'min'=>5],
+    ['key'=>'karyawan','icon'=>'karyawan','label'=>'Karyawan','routeName'=>'admin.karyawan','url'=>route('admin.karyawan'),'min'=>5],
+    ['key'=>'pengaturan','icon'=>'gear','label'=>'Pengaturan','routeName'=>'staff.pengaturan','url'=>route('staff.pengaturan'),'min'=>4],
+    ['key'=>'wa','icon'=>'wa','label'=>'Atur WA','routeName'=>'admin.wa','url'=>route('admin.wa'),'min'=>5],
+    ['key'=>'kirimnotif','icon'=>'bell','label'=>'Kirim Notifikasi','action'=>'notif','min'=>4],
+  ];
+  $allNavItems = array_values(array_filter($allNavItems, fn ($i) => $grade >= ($i['min'] ?? 3)));
 @endphp
 
 <div x-data="{

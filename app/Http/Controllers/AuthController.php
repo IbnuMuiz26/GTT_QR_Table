@@ -40,7 +40,7 @@ class AuthController extends Controller {
         }
 
         $r->session()->regenerate();
-        return redirect()->route($user->role === 'admin' ? 'admin.tables' : 'staff.orders');
+        return redirect()->route((int) $user->grade >= 5 ? 'admin.tables' : 'staff.orders');
     }
     public function lookup(Request $r) {
         $nik = (string) $r->query('nik');
