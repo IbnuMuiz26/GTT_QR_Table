@@ -47,7 +47,11 @@ class StaffController extends Controller {
         $this->purgeStaleUnpaid();
         $orders = Order::with('items', 'table')->queue()->oldest('paid_at')->get();
         $html = view('staff._orders_list', compact('orders'))->render();
-        return view('staff.orders', ['html' => $html, 'sig' => md5($html)]);
+        return view('staff.orders', [
+            'html' => $html, 'sig' => md5($html),
+            'queueCount' => $orders->count(),
+            'unpaidCount' => Order::where('payment_status', 'unpaid')->where('status', 'pending')->count(),
+        ]);
     }
     public function poll(Request $r) {
         $this->reconcileQris();
@@ -55,6 +59,7 @@ class StaffController extends Controller {
         $data = [
             'latest' => (int) (Order::where('payment_status', 'paid')->latest('paid_at')->value('paid_at')?->timestamp ?? 0),
             'pending' => Order::queue()->count(),
+            'unpaid' => Order::where('payment_status', 'unpaid')->where('status', 'pending')->count(),
         ];
         if ($r->boolean('html')) {
             $orders = Order::with('items', 'table')->queue()->oldest('paid_at')->get();
@@ -64,24 +69,21 @@ class StaffController extends Controller {
         return response()->json($data);
     }
     public function search(Request $r) {
+        $this->reconcileQris();
+        $tab = $r->query('tab') === 'unpaid' ? 'unpaid' : 'paid';
         $q = trim((string) $r->query('q', ''));
         $orders = collect();
-        if (mb_strlen($q) >= 2) {
-            $like = '%' . mb_strtolower(addcslashes($q, '%_\\')) . '%';
-            $pay = app(PaymentController::class);
-            $orders = Order::with('items', 'table')->where('payment_status', 'unpaid')->where('status', 'pending')
-                ->where(fn ($w) => $w->whereRaw('LOWER(code) LIKE ?', [$like])->orWhereRaw('LOWER(customer_name) LIKE ?', [$like]))
-                ->latest()->limit(8)->get()
-                ->reject(function ($o) use ($pay) {
-                    // QRIS yang ternyata sudah dibayar: langsung dilunasi, masuk antrean
-                    if ($o->payment_method === 'qris' && $o->midtrans_order_id && QrisTools::isSettled($o)) {
-                        $pay->markQrisPaid($o);
-                        return true;
-                    }
-                    return false;
-                });
+        if ($tab === 'unpaid' || mb_strlen($q) >= 2) {
+            $query = $tab === 'unpaid'
+                ? Order::with('items', 'table')->where('payment_status', 'unpaid')->where('status', 'pending')->latest()
+                : Order::with('items', 'table')->queue()->oldest('paid_at');
+            if ($q !== '') {
+                $like = '%' . mb_strtolower(addcslashes($q, '%_\\')) . '%';
+                $query->where(fn ($w) => $w->whereRaw('LOWER(code) LIKE ?', [$like])->orWhereRaw('LOWER(customer_name) LIKE ?', [$like]));
+            }
+            $orders = $query->limit(30)->get();
         }
-        return response()->json(['html' => view('staff._search_results', compact('orders', 'q'))->render()]);
+        return response()->json(['html' => view('staff._search_results', compact('orders', 'q', 'tab'))->render()]);
     }
     public function done() {
         $orders = Order::with('items', 'table')->where('status', 'done')->latest('done_at')->paginate(20);

@@ -497,6 +497,8 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
       const r = await fetch(pollUrl + (wantHtml ? '?html=1' : ''), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
       if (!r.ok) return;
       const d = await r.json();
+      document.querySelectorAll('[data-queue-count]').forEach(e => { e.textContent = d.pending; });
+      document.querySelectorAll('[data-unpaid-count]').forEach(e => { e.textContent = d.unpaid; });
       const prev = parseInt(ls.get(LAST) || '', 10);
       if (isNaN(prev) || d.latest < prev) {
         ls.set(LAST, String(d.latest));
