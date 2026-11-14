@@ -62,6 +62,12 @@ class PublicOrderController extends Controller {
         return [$rows, $total];
     }
 
+    /** Sajikan gambar menu dari database (versi ?v= membuat cache browser ikut berganti saat diganti). */
+    public function menuImage($menu, $slot) {
+        $img = \App\Models\MenuImage::where('menu_id', $menu)->where('slot', $slot)->firstOrFail();
+        return response(base64_decode($img->data), 200, ['Content-Type' => $img->mime, 'Cache-Control' => 'public, max-age=31536000, immutable']);
+    }
+
     public function menu($token) {
         $table = $this->table($token);
         $menus = Menu::where('is_available', true)->with('addonGroups.options')->orderBy('category')->orderBy('name')->get();

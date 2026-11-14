@@ -2,7 +2,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Storage;
-use App\Models\{DiningTable, Menu, Order, Shift, User, DayClosure, MenuAddonGroup, MenuAddonOption, Setting};
+use App\Models\{DiningTable, Menu, Order, Shift, User, DayClosure, MenuAddonGroup, MenuAddonOption, MenuImage, Setting};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -55,16 +55,13 @@ class AdminController extends Controller {
 
     public function menuStore(Request $r) {
         $d = $this->menuData($r);
+        $menu = Menu::create($d);
 
-        if ($r->hasFile('image')) {
-            $d['image_url'] = '/storage/' . $r->file('image')->store('menus', 'public');
+        foreach ([1 => 'image', 2 => 'image_2'] as $slot => $field) {
+            if ($r->hasFile($field)) {
+                $menu->update([$slot === 1 ? 'image_url' : 'image_url_2' => MenuImage::put($menu, $slot, $r->file($field))]);
+            }
         }
-
-        if ($r->hasFile('image_2')) {
-            $d['image_url_2'] = '/storage/' . $r->file('image_2')->store('menus', 'public');
-        }
-
-        Menu::create($d);
 
         return back()->with('ok', 'Menu ditambahkan');
     }
@@ -72,28 +69,11 @@ class AdminController extends Controller {
     public function menuUpdate(Request $r, Menu $menu) {
         $d = $this->menuData($r);
 
-        // Upload hanya jika file baru dipilih.
-        // Jika kosong, gambar lama tetap dipertahankan.
-        if ($r->hasFile('image')) {
-            if ($menu->image_url && str_starts_with($menu->image_url, '/storage/')) {
-                $oldPath = str_replace('/storage/', '', $menu->image_url);
-                if (Storage::disk('public')->exists($oldPath)) {
-                    Storage::disk('public')->delete($oldPath);
-                }
+        // Upload hanya jika file baru dipilih; jika kosong, gambar lama tetap.
+        foreach ([1 => 'image', 2 => 'image_2'] as $slot => $field) {
+            if ($r->hasFile($field)) {
+                $d[$slot === 1 ? 'image_url' : 'image_url_2'] = MenuImage::put($menu, $slot, $r->file($field));
             }
-
-            $d['image_url'] = '/storage/' . $r->file('image')->store('menus', 'public');
-        }
-
-        if ($r->hasFile('image_2')) {
-            if ($menu->image_url_2 && str_starts_with($menu->image_url_2, '/storage/')) {
-                $oldPath = str_replace('/storage/', '', $menu->image_url_2);
-                if (Storage::disk('public')->exists($oldPath)) {
-                    Storage::disk('public')->delete($oldPath);
-                }
-            }
-
-            $d['image_url_2'] = '/storage/' . $r->file('image_2')->store('menus', 'public');
         }
 
         $r->validate([
@@ -185,6 +165,7 @@ class AdminController extends Controller {
                 Storage::disk('public')->delete(substr($url, strlen('/storage/')));
             }
         }
+        MenuImage::where('menu_id', $menu->id)->delete();
         $menu->delete();
         return back()->with('ok', 'Menu dihapus');
     }

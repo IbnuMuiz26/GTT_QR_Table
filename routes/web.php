@@ -9,6 +9,7 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::get('/login/nama', [AuthController::class, 'lookup'])->middleware('throttle:30,1')->name('login.lookup');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+Route::get('/menu-img/{menu}/{slot}', [PublicOrderController::class, 'menuImage'])->whereNumber('slot')->name('menu.image');
 Route::get('/m/{token}', [PublicOrderController::class, 'menu'])->name('order.menu');
 Route::post('/m/{token}/ringkasan', [PublicOrderController::class, 'checkout'])->name('order.checkout');
 Route::get('/m/{token}/ringkasan', [PublicOrderController::class, 'summary'])->name('order.summary');
