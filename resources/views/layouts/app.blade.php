@@ -84,7 +84,14 @@
   $allNavItems = array_values(array_filter($allNavItems, fn ($i) => $grade >= ($i['min'] ?? 3)));
 @endphp
 
+@php
+  // Popup sekali setelah login Staff/Admin: shift kasir yang terbuka > 12 jam dan belum clerek
+  $staleShift = (session()->pull('shift_prompt') && $grade >= 4)
+    ? \App\Models\Shift::with('opener')->where('status', 'open')->where('opened_at', '<=', now()->subHours(12))->oldest('opened_at')->first()
+    : null;
+@endphp
 <div x-data="{
+      staleOpen: {{ $staleShift ? 'true' : 'false' }},
       settingsOpen:false, drawerOpen:false, reprintOpen:false, notifOpen:false, notifPanelOpen:false, hasUnread:false,
       kalkulatorOpen:false, clerekOpen:false, clerekStep2Open:false, clerekNik:'', clerekPassword:''
     }"
@@ -244,6 +251,24 @@
       </div>
     </div>
   </div>
+
+  @if($staleShift)
+  <div x-show="staleOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 text-gray-800">
+      <h2 class="font-bold text-lg mb-1">Kasir belum clerek</h2>
+      <p class="text-sm text-gray-600 mb-4">
+        <b>{{ $staleShift->opener?->name ?? '-' }}</b> (NIK {{ $staleShift->opener?->email ?? '-' }}) membuka shift sejak
+        {{ $staleShift->opened_at->format('d/m H:i') }} ({{ $staleShift->opened_at->diffForHumans(null, true) }} lalu) dan belum clerek.
+      </p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" @click="staleOpen=false" class="border rounded-lg py-2.5 font-semibold">Batal</button>
+        <button type="button"
+          @click="staleOpen=false; clerekNik='{{ $staleShift->opener?->email }}'; clerekPassword=''; {{ (int) $staleShift->opened_by === (int) auth()->id() ? 'clerekOpen=true' : 'clerekStep2Open=true' }}"
+          class="bg-red-600 text-white rounded-lg py-2.5 font-semibold">Lanjut clerek</button>
+      </div>
+    </div>
+  </div>
+  @endif
 
   <div x-show="clerekOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" @click.outside="clerekOpen=false">

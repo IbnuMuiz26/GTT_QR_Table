@@ -17,7 +17,8 @@ class AuthController extends Controller {
         }
         $user = Auth::user();
 
-        if ($user->role === 'karyawan') {
+        // Pembatasan shift hanya untuk Kasir (grade 3). Staff/Admin bebas login dan berwenang clerek kasir lain.
+        if ($user->role === 'karyawan' && (int) $user->grade < 4) {
             $openShift = Shift::current();
 
             if ($openShift && (int) $openShift->opened_by !== (int) $user->id) {
@@ -40,6 +41,7 @@ class AuthController extends Controller {
         }
 
         $r->session()->regenerate();
+        if ((int) $user->grade >= 4) session(['shift_prompt' => true]); // popup shift kasir lupa clerek
         return redirect()->route((int) $user->grade >= 5 ? 'admin.tables' : 'staff.orders');
     }
     public function lookup(Request $r) {
