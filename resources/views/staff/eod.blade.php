@@ -9,7 +9,7 @@
   </div>
   @php $money = (int) auth()->user()->grade >= 4; @endphp
   <p class="text-sm text-gray-500 mb-3">{{ $date->locale('id')->translatedFormat('l, d F Y') }}</p>
-  @include('staff._eod_card', ['showMoney' => $money])
+  @include('staff._eod_card')
   @if($money)
     <a href="{{ route('staff.laporan', ['date' => $date->format('Y-m-d')]) }}" class="inline-block mt-3 text-sm text-blue-700 font-semibold">Lihat laporan lengkap →</a>
   @else

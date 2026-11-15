@@ -40,7 +40,7 @@
 </div>
 
 {{-- EOD --}}
-<div class="mb-4">@include('staff._eod_card', ['showMoney' => true])</div>
+<div class="mb-4">@include('staff._eod_card')</div>
 
 @if($summary['count'] > 0)
 <div class="grid md:grid-cols-2 gap-3 mb-4">
@@ -71,34 +71,37 @@
 @endif
 
 {{-- Shift --}}
-<h2 class="font-bold mb-2">Shift &amp; setoran</h2>
-@if($shifts->where('status','closed')->count())
-<div class="bg-white rounded-xl shadow p-3 mb-2 text-sm grid grid-cols-3 gap-2 text-center">
-  <div><div class="text-xs text-gray-500">Cash seharusnya</div><b>{{ $rp($cashCheck['expected']) }}</b></div>
-  <div><div class="text-xs text-gray-500">Setoran</div><b>{{ $rp($cashCheck['setoran']) }}</b></div>
-  <div><div class="text-xs text-gray-500">Selisih</div>
-    <b class="{{ $cashCheck['selisih'] < 0 ? 'text-red-700' : ($cashCheck['selisih'] > 0 ? 'text-green-700' : '') }}">{{ $cashCheck['selisih'] > 0 ? '+' : ($cashCheck['selisih'] < 0 ? '-' : '') }}{{ number_format(abs($cashCheck['selisih']),0,',','.') }}</b></div>
+<div class="flex items-baseline justify-between mb-2">
+  <h2 class="font-bold">Kasir &amp; setoran</h2>
+  <div class="text-sm text-gray-600">Total Tunai <b class="text-gray-900">{{ $rp($cashCheck['expected']) }}</b></div>
 </div>
-@endif
-<div class="space-y-2 mb-4">
-  @forelse($shifts as $s)
-    <div class="bg-white rounded-xl shadow p-3 text-sm {{ $s->status === 'open' ? 'border-l-4 border-amber-400' : '' }}">
-      <div class="flex justify-between gap-2">
-        <span class="font-semibold">{{ $s->opener->name ?? '-' }}@if($s->closer && $s->closed_by !== $s->opened_by) <span class="text-gray-400 font-normal">· ditutup {{ $s->closer->name }}</span>@endif</span>
-        @if($s->status === 'open')<span class="text-amber-700 font-semibold">BELUM CLEREK</span>@else<span class="text-green-700 font-semibold">CLOSED</span>@endif
-      </div>
-      <div class="text-gray-500 text-xs">{{ $s->opened_at->format('d/m H:i') }} – {{ $s->closed_at?->format('H:i') ?? 'berjalan' }}</div>
-      @if($s->status === 'closed')
-        <div class="flex justify-between mt-1"><span>Setoran {{ $rp($s->setoran) }} <span class="text-gray-400">(seharusnya {{ $rp($s->expected_cash) }})</span></span>
-          <span>
-            @if($s->selisih > 0)<b class="text-green-700">+{{ number_format($s->selisih,0,',','.') }}</b>@elseif($s->selisih < 0)<b class="text-red-700">-{{ number_format(abs($s->selisih),0,',','.') }}</b>@else<b>pas</b>@endif
-          </span></div>
-        <a href="{{ route('staff.shift.print', $s) }}" target="_blank" class="no-print text-xs text-blue-600 underline">Cetak struk shift</a>
-      @endif
-    </div>
-  @empty
-    <p class="text-gray-500 text-sm bg-white rounded-xl shadow p-3">Tidak ada shift pada tanggal ini.</p>
-  @endforelse
+<div class="bg-white rounded-xl shadow overflow-x-auto mb-4">
+  @if($shifts->count())
+  <table class="w-full text-sm">
+    <thead class="text-xs text-gray-500">
+      <tr class="border-b"><th colspan="2" class="text-left font-semibold px-3 pt-2.5">Kasir</th><th colspan="2" class="text-right font-semibold px-3 pt-2.5">Variance</th></tr>
+      <tr class="border-b"><th class="text-left font-medium px-3 pb-1.5">NIK</th><th class="text-left font-medium px-3 pb-1.5">Nama</th><th class="text-right font-medium px-3 pb-1.5">Setoran</th><th class="text-right font-medium px-3 pb-1.5">Selisih</th></tr>
+    </thead>
+    <tbody class="divide-y">
+      @foreach($shifts as $s)
+      <tr class="align-top">
+        <td class="px-3 py-2.5 font-mono text-xs">{{ $s->opener->email ?? '-' }}</td>
+        <td class="px-3 py-2.5">{{ $s->opener->name ?? '-' }}
+          <div class="text-xs text-gray-400">{{ $s->opened_at->format('H:i') }} – {{ $s->closed_at?->format('H:i') ?? 'berjalan' }}@if($s->status === 'closed') · <a href="{{ route('staff.shift.print', $s) }}" target="_blank" class="no-print text-blue-600 underline">Cetak Laporan</a>@endif</div></td>
+        @if($s->status === 'open')
+          <td class="px-3 py-2.5 text-right text-gray-400">—</td>
+          <td class="px-3 py-2.5 text-right"><span class="text-xs font-semibold bg-amber-100 text-amber-800 rounded-full px-2 py-0.5">Belum clerek</span></td>
+        @else
+          <td class="px-3 py-2.5 text-right">{{ number_format($s->setoran,0,',','.') }}</td>
+          <td class="px-3 py-2.5 text-right font-semibold {{ $s->selisih < 0 ? 'text-red-700' : ($s->selisih > 0 ? 'text-green-700' : '') }}">{{ $s->selisih > 0 ? '+' : ($s->selisih < 0 ? '-' : '') }}{{ number_format(abs($s->selisih),0,',','.') }}</td>
+        @endif
+      </tr>
+      @endforeach
+    </tbody>
+  </table>
+  @else
+    <p class="text-gray-500 text-sm p-3">Tidak ada shift pada tanggal ini.</p>
+  @endif
 </div>
 
 {{-- Transaksi --}}

@@ -296,17 +296,26 @@ class StaffController extends Controller {
         $rep = \App\Support\DayReport::build($date);
         return view('staff.eod', ['date' => $date] + $rep);
     }
+    /** Pengecekan sebelum EOD (dipanggil halaman saat tombol Tutup Hari ditekan). */
+    public function eodCheck(Request $r) {
+        $r->validate(['date' => 'required|date_format:Y-m-d']);
+        $e = \App\Support\DayReport::eod(\App\Support\DayReport::date($r->input('date')));
+        return response()->json([
+            'closed' => (bool) $e['closure'], 'hard' => $e['hard'], 'unpaid' => $e['unpaid'], 'notDone' => $e['notDone'],
+        ]);
+    }
     public function closeDay(Request $r) {
         $r->validate(['date' => 'required|date_format:Y-m-d', 'notes' => 'nullable|string|max:1000']);
+        $fail = fn (string $m) => $r->expectsJson() ? response()->json(['ok' => false, 'message' => $m], 422) : back()->withErrors(['eod' => $m]);
         $date = \App\Support\DayReport::date($r->input('date'));
         $dateStr = $date->format('Y-m-d');
         $label = $date->format('d-m-Y');
         $eod = \App\Support\DayReport::eod($date);
         if ($eod['closure']) {
-            return back()->withErrors(['eod' => "Tanggal {$label} sudah di-EOD, tidak bisa EOD lagi."]);
+            return $fail("Tanggal {$label} sudah di-EOD, tidak bisa EOD lagi.");
         }
         if ($eod['hard']) {
-            return back()->withErrors(['eod' => $eod['hard'][0]]);
+            return $fail($eod['hard'][0]);
         }
         // Pesanan belum bayar hari itu: yang ternyata sudah dibayar QRIS dilunasi, sisanya dibatalkan & dihapus.
         $pay = app(PaymentController::class);
@@ -327,9 +336,10 @@ class StaffController extends Controller {
         try {
             DayClosure::create(['closed_date' => $dateStr, 'closed_by' => $r->user()->id, 'closed_at' => now(), 'notes' => $r->input('notes')]);
         } catch (\Illuminate\Database\QueryException $e) {
-            return back()->withErrors(['eod' => "Tanggal {$label} sudah di-EOD, tidak bisa EOD lagi."]);
+            return $fail("Tanggal {$label} sudah di-EOD, tidak bisa EOD lagi.");
         }
         $msg = 'Hari ' . $label . ' berhasil ditutup (EOD).' . ($ids ? ' ' . count($ids) . ' pesanan belum bayar dihapus.' : '');
+        if ($r->expectsJson()) { session()->flash('ok', $msg); return response()->json(['ok' => true, 'message' => $msg]); }
         return redirect()->route('staff.eod', ['date' => $dateStr])->with('ok', $msg);
     }
 }
