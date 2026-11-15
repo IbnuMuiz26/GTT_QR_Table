@@ -191,19 +191,8 @@ class AdminController extends Controller {
 
     public function laporan(Request $r) {
         $r->validate(['date' => 'nullable|date_format:Y-m-d']);
-        $date = $r->input('date') ? Carbon::createFromFormat('Y-m-d', $r->input('date')) : now();
-        $dateStr = $date->format('Y-m-d');
-        $orders = Order::where('payment_status', 'paid')->whereDate('paid_at', $dateStr)->get();
-        $summary = [
-            'count' => $orders->count(),
-            'cash' => $orders->where('payment_method', 'cash')->sum('total'),
-            'qris' => $orders->where('payment_method', 'qris')->sum('total'),
-            'total' => $orders->sum('total'),
-        ];
-        $shifts = Shift::with('opener', 'closer')->where('status', 'closed')->whereDate('closed_at', $dateStr)->get();
-        $unpaidToday = Order::whereDate('created_at', $dateStr)->where('payment_status', 'unpaid')->count();
-        $dayClosure = DayClosure::with('closer')->where('closed_date', $dateStr)->first();
-        return view('admin.laporan', compact('date', 'orders', 'summary', 'shifts', 'unpaidToday', 'dayClosure'));
+        $date = \App\Support\DayReport::date($r->input('date'));
+        return view('admin.laporan', ['date' => $date] + \App\Support\DayReport::build($date));
     }
 
     public function voidCodeForm() {

@@ -1,85 +1,136 @@
 @extends('layouts.app')
 @section('title', 'Laporan Harian')
 @section('content')
-<style>@media print{nav,.no-print{display:none !important}}</style>
-<div class="no-print flex justify-between items-end mb-4 flex-wrap gap-2">
-  <form method="GET" class="flex gap-2 items-end">
-    <div>
-      <label class="text-xs text-gray-500 block">Tanggal</label>
-      <input type="date" name="date" value="{{ $date->format('Y-m-d') }}" class="border rounded p-2">
-    </div>
-    <button class="bg-slate-700 text-white rounded px-4 py-2">Lihat</button>
-  </form>
-  <button onclick="window.print()" class="bg-slate-800 text-white rounded px-4 py-2">Cetak</button>
+@php
+  $rp = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.');
+  $maxHour = collect($hourly)->max('total') ?: 1;
+  $maxTop = $top->max('qty') ?: 1;
+  $c = $eod['closure'];
+@endphp
+<style>@media print{nav,.no-print{display:none !important} body{background:#fff}}</style>
+
+<div class="no-print flex flex-wrap items-center justify-between gap-2 mb-4">
+  @include('staff._date_nav', ['route' => 'staff.laporan'])
+  <button onclick="window.print()" class="bg-slate-800 text-white rounded-lg px-4 py-2.5 text-sm font-semibold">Cetak</button>
 </div>
 
-<h1 class="text-xl font-bold mb-3">Laporan Harian - {{ $date->format('d/m/Y') }}</h1>
-
-<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-  <div class="bg-white rounded shadow p-3 text-center"><div class="text-xs text-gray-500">Jumlah Struk</div><div class="text-lg font-bold">{{ $summary['count'] }}</div></div>
-  <div class="bg-white rounded shadow p-3 text-center"><div class="text-xs text-gray-500">Total Omzet</div><div class="text-lg font-bold">Rp {{ number_format($summary['total'],0,',','.') }}</div></div>
-  <div class="bg-white rounded shadow p-3 text-center"><div class="text-xs text-gray-500">Cash</div><div class="text-lg font-bold">Rp {{ number_format($summary['cash'],0,',','.') }}</div></div>
-  <div class="bg-white rounded shadow p-3 text-center"><div class="text-xs text-gray-500">QRIS</div><div class="text-lg font-bold">Rp {{ number_format($summary['qris'],0,',','.') }}</div></div>
+<div class="flex flex-wrap items-center gap-2 mb-3">
+  <h1 class="text-xl font-bold">Laporan Harian · {{ $date->locale('id')->translatedFormat('l, d F Y') }}</h1>
+  @if($c)<span class="text-xs font-semibold bg-green-100 text-green-800 rounded-full px-2.5 py-1">EOD ✓</span>
+  @else<span class="text-xs font-semibold bg-amber-100 text-amber-800 rounded-full px-2.5 py-1">Belum EOD</span>@endif
 </div>
 
-<div class="no-print bg-white rounded-lg shadow p-4 mb-4" x-data="{ eodOpen:false, errOpen: {{ $errors->has('eod') ? 'true' : 'false' }} }">
-  <div x-show="errOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-xs p-5 relative text-center">
-      <button type="button" @click="errOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
-      <div class="text-3xl mb-2">⚠️</div>
-      <p class="text-sm text-gray-700 mb-4">{{ $errors->first('eod') }}</p>
-      <button type="button" @click="errOpen=false" class="w-full bg-slate-800 text-white rounded px-4 py-2">OK</button>
-    </div>
+{{-- Ringkasan --}}
+<div class="bg-slate-800 text-white rounded-xl p-4 mb-3">
+  <div class="text-xs text-slate-300">Total omzet</div>
+  <div class="text-3xl font-bold">{{ $rp($summary['total']) }}</div>
+  <div class="text-xs text-slate-300 mt-1">{{ $summary['count'] }} struk · {{ $summary['items'] }} item · rata-rata {{ $rp($summary['avg']) }}/struk</div>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
+  <div class="bg-white rounded-xl shadow p-3"><div class="text-xs text-gray-500">Cash</div><div class="font-bold">{{ $rp($summary['cash']) }}</div></div>
+  <div class="bg-white rounded-xl shadow p-3"><div class="text-xs text-gray-500">QRIS</div><div class="font-bold">{{ $rp($summary['qris']) }}</div></div>
+  <div class="bg-white rounded-xl shadow p-3 col-span-2 md:col-span-1"><div class="text-xs text-gray-500">Void</div>
+    <div class="font-bold {{ $summary['void_count'] ? 'text-red-700' : '' }}">{{ $summary['void_count'] }} pesanan @if($summary['void_count'])· {{ $rp($summary['void_total']) }}@endif</div></div>
+  @if($summary['total'] > 0)
+  <div class="bg-white rounded-xl shadow p-3 col-span-2 md:col-span-3">
+    <div class="flex justify-between text-xs text-gray-500 mb-1"><span>Cash {{ 100 - $summary['qris_pct'] }}%</span><span>QRIS {{ $summary['qris_pct'] }}%</span></div>
+    <div class="h-2.5 rounded-full bg-emerald-500 overflow-hidden"><div class="h-full bg-blue-600" style="width: {{ $summary['qris_pct'] }}%"></div></div>
   </div>
-  @if($dayClosure)
-    <div class="bg-green-100 text-green-800 rounded p-3 text-sm">✅ Hari ini sudah ditutup (EOD) oleh {{ $dayClosure->closer->name ?? '-' }} pada {{ $dayClosure->closed_at->format('d/m/Y H:i') }}.</div>
-  @elseif($unpaidToday > 0)
-    <div class="bg-red-100 text-red-800 rounded p-3 text-sm">⚠️ Belum bisa EOD. Masih ada {{ $unpaidToday }} pesanan yang belum dibayar hari ini.</div>
-  @else
-    <button type="button" @click="eodOpen=true" class="bg-red-700 text-white rounded px-4 py-2 font-semibold w-full">Tutup Hari (EOD)</button>
-    <div x-show="eodOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div class="bg-white rounded-xl shadow-xl w-full max-w-xs p-5 relative" @click.outside="eodOpen=false">
-        <button type="button" @click="eodOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
-        <h3 class="font-bold mb-2">Konfirmasi EOD</h3>
-        <p class="text-sm text-gray-600 mb-4">Aktifitas Transaksi Akan Pending Selama Proses EOD Berlangsung.</p>
-        <form method="POST" action="{{ route('staff.eod.close') }}">
-          @csrf
-          <input type="hidden" name="date" value="{{ $date->format('Y-m-d') }}">
-          <button class="w-full bg-red-700 text-white rounded px-4 py-2 font-semibold">Proses</button>
-        </form>
-      </div>
-    </div>
   @endif
 </div>
 
-<h2 class="font-bold mb-2">Shift pada tanggal ini</h2>
+{{-- EOD --}}
+<div class="mb-4">@include('staff._eod_card', ['showMoney' => true])</div>
+
+@if($summary['count'] > 0)
+<div class="grid md:grid-cols-2 gap-3 mb-4">
+  <div class="bg-white rounded-xl shadow p-4">
+    <h2 class="font-bold mb-3">Penjualan per jam</h2>
+    <div class="flex items-end gap-1.5 h-36">
+      @foreach($hourly as $h)
+        <div class="flex-1 flex flex-col items-center justify-end h-full min-w-0" title="{{ sprintf('%02d:00', $h['h']) }} · {{ $h['n'] }} struk · {{ $rp($h['total']) }}">
+          <div class="text-[10px] text-gray-500 mb-0.5">{{ $h['n'] ?: '' }}</div>
+          <div class="w-full rounded-t {{ $h['total'] ? 'bg-blue-600' : 'bg-gray-200' }}" style="height: {{ max(3, round($h['total'] / $maxHour * 100)) }}%"></div>
+          <div class="text-[10px] text-gray-500 mt-1">{{ sprintf('%02d', $h['h']) }}</div>
+        </div>
+      @endforeach
+    </div>
+  </div>
+  <div class="bg-white rounded-xl shadow p-4">
+    <h2 class="font-bold mb-3">Menu terlaris</h2>
+    <div class="space-y-2.5">
+      @foreach($top as $i => $t)
+        <div>
+          <div class="flex justify-between text-sm gap-2"><span class="truncate">{{ $i + 1 }}. {{ $t['name'] }}</span><span class="shrink-0 font-semibold">{{ $t['qty'] }}x <span class="text-gray-400 font-normal">· {{ $rp($t['total']) }}</span></span></div>
+          <div class="h-1.5 rounded-full bg-gray-100 mt-1"><div class="h-full rounded-full bg-amber-500" style="width: {{ round($t['qty'] / $maxTop * 100) }}%"></div></div>
+        </div>
+      @endforeach
+    </div>
+  </div>
+</div>
+@endif
+
+{{-- Shift --}}
+<h2 class="font-bold mb-2">Shift &amp; setoran</h2>
+@if($shifts->where('status','closed')->count())
+<div class="bg-white rounded-xl shadow p-3 mb-2 text-sm grid grid-cols-3 gap-2 text-center">
+  <div><div class="text-xs text-gray-500">Cash seharusnya</div><b>{{ $rp($cashCheck['expected']) }}</b></div>
+  <div><div class="text-xs text-gray-500">Setoran</div><b>{{ $rp($cashCheck['setoran']) }}</b></div>
+  <div><div class="text-xs text-gray-500">Selisih</div>
+    <b class="{{ $cashCheck['selisih'] < 0 ? 'text-red-700' : ($cashCheck['selisih'] > 0 ? 'text-green-700' : '') }}">{{ $cashCheck['selisih'] > 0 ? '+' : ($cashCheck['selisih'] < 0 ? '-' : '') }}{{ number_format(abs($cashCheck['selisih']),0,',','.') }}</b></div>
+</div>
+@endif
 <div class="space-y-2 mb-4">
   @forelse($shifts as $s)
-    <div class="bg-white rounded shadow p-3 text-sm">
-      <div class="flex justify-between"><span>{{ $s->opener->name ?? '-' }} → {{ $s->closer->name ?? '(belum ditutup)' }}</span><span class="text-green-700">CLOSED</span></div>
-      <div class="text-gray-500">{{ $s->opened_at->format('H:i') }} - {{ $s->closed_at?->format('H:i') }}</div>
-      <div class="flex justify-between mt-1"><span>Setoran: Rp {{ number_format($s->setoran,0,',','.') }}</span>
-      <span>Selisih:
-        @if($s->selisih > 0) <b class="text-green-700">+{{ number_format($s->selisih,0,',','.') }}</b>
-        @elseif($s->selisih < 0) <b class="text-red-700">-{{ number_format(abs($s->selisih),0,',','.') }}</b>
-        @else <b>0</b> @endif
-      </span></div>
-      <a href="{{ route('staff.shift.print', $s) }}" target="_blank" class="no-print text-xs text-blue-600 underline">Cetak struk shift ini</a>
+    <div class="bg-white rounded-xl shadow p-3 text-sm {{ $s->status === 'open' ? 'border-l-4 border-amber-400' : '' }}">
+      <div class="flex justify-between gap-2">
+        <span class="font-semibold">{{ $s->opener->name ?? '-' }}@if($s->closer && $s->closed_by !== $s->opened_by) <span class="text-gray-400 font-normal">· ditutup {{ $s->closer->name }}</span>@endif</span>
+        @if($s->status === 'open')<span class="text-amber-700 font-semibold">BELUM CLEREK</span>@else<span class="text-green-700 font-semibold">CLOSED</span>@endif
+      </div>
+      <div class="text-gray-500 text-xs">{{ $s->opened_at->format('d/m H:i') }} – {{ $s->closed_at?->format('H:i') ?? 'berjalan' }}</div>
+      @if($s->status === 'closed')
+        <div class="flex justify-between mt-1"><span>Setoran {{ $rp($s->setoran) }} <span class="text-gray-400">(seharusnya {{ $rp($s->expected_cash) }})</span></span>
+          <span>
+            @if($s->selisih > 0)<b class="text-green-700">+{{ number_format($s->selisih,0,',','.') }}</b>@elseif($s->selisih < 0)<b class="text-red-700">-{{ number_format(abs($s->selisih),0,',','.') }}</b>@else<b>pas</b>@endif
+          </span></div>
+        <a href="{{ route('staff.shift.print', $s) }}" target="_blank" class="no-print text-xs text-blue-600 underline">Cetak struk shift</a>
+      @endif
     </div>
   @empty
-    <p class="text-gray-500 text-sm">Tidak ada shift yang sudah ditutup pada tanggal ini.</p>
+    <p class="text-gray-500 text-sm bg-white rounded-xl shadow p-3">Tidak ada shift pada tanggal ini.</p>
   @endforelse
 </div>
 
-<h2 class="font-bold mb-2">Daftar Transaksi Lunas ({{ $orders->count() }} struk)</h2>
-<div class="bg-white rounded shadow divide-y text-sm">
-  @forelse($orders as $o)
-    <div class="p-3 flex justify-between">
-      <span>{{ $o->code }} · {{ $o->paid_at?->format('H:i') }} · {{ strtoupper($o->payment_method) }}</span>
-      <span class="font-semibold">Rp {{ number_format($o->total,0,',','.') }}</span>
-    </div>
-  @empty
-    <p class="p-3 text-gray-500">Belum ada transaksi lunas.</p>
-  @endforelse
+{{-- Transaksi --}}
+<div x-data="{ f:'all', q:'' }">
+  <div class="no-print flex flex-wrap items-center gap-2 mb-2">
+    <h2 class="font-bold mr-auto">Transaksi</h2>
+    @foreach(['all'=>'Semua','cash'=>'Cash','qris'=>'QRIS','void'=>'Void'] as $k => $l)
+      <button type="button" @click="f='{{ $k }}'" :class="f==='{{ $k }}' ? 'bg-slate-800 text-white' : 'bg-white border'" class="rounded-full px-3 py-1 text-sm font-semibold">{{ $l }}</button>
+    @endforeach
+    <input type="search" x-model="q" placeholder="Cari kode / nama" class="border rounded-lg p-2 text-sm w-full sm:w-48">
+  </div>
+  <div class="bg-white rounded-xl shadow divide-y text-sm">
+    @foreach($orders as $o)
+      <div class="p-3 flex justify-between gap-3" x-show="(f==='all' || f==='{{ $o->payment_method }}') && (q==='' || @js(strtolower($o->code.' '.$o->customer_name)).includes(q.toLowerCase()))">
+        <div class="min-w-0">
+          <div class="font-semibold truncate">{{ $o->customer_name ?: '(tanpa nama)' }} <span class="font-mono text-xs text-gray-500">{{ $o->code }}</span></div>
+          <div class="text-xs text-gray-500">{{ $o->paid_at?->format('H:i') }} · {{ strtoupper($o->payment_method) }} · {{ $o->table->name ?? '-' }}</div>
+          <div class="text-xs text-gray-600 truncate">{{ $o->items->map(fn ($i) => $i->qty.'x '.$i->name)->join(', ') }}</div>
+        </div>
+        <div class="font-semibold shrink-0">{{ $rp($o->total) }}</div>
+      </div>
+    @endforeach
+    @foreach($voided as $o)
+      <div class="p-3 flex justify-between gap-3 bg-red-50" x-show="(f==='all' || f==='void') && (q==='' || @js(strtolower($o->code.' '.$o->customer_name)).includes(q.toLowerCase()))">
+        <div class="min-w-0">
+          <div class="font-semibold truncate text-red-800">VOID · {{ $o->customer_name ?: '(tanpa nama)' }} <span class="font-mono text-xs">{{ $o->code }}</span></div>
+          <div class="text-xs text-gray-500">{{ $o->voided_at?->format('H:i') }} · oleh {{ $o->voider->name ?? '-' }} · {{ strtoupper($o->void_prev_payment ?? $o->payment_method ?? '') }}</div>
+        </div>
+        <div class="font-semibold shrink-0 line-through text-red-700">{{ $rp($o->total) }}</div>
+      </div>
+    @endforeach
+    @if($orders->isEmpty() && $voided->isEmpty())<p class="p-3 text-gray-500">Belum ada transaksi pada tanggal ini.</p>@endif
+  </div>
 </div>
 @endsection

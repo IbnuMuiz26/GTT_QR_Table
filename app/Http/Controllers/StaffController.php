@@ -292,34 +292,44 @@ class StaffController extends Controller {
 
     public function eod(Request $r) {
         $r->validate(['date' => 'nullable|date_format:Y-m-d']);
-        $date = $r->input('date') ? Carbon::createFromFormat('Y-m-d', $r->input('date')) : now();
-        $dateStr = $date->format('Y-m-d');
-        $unpaidToday = Order::whereDate('created_at', $dateStr)->where('payment_status', 'unpaid')->count();
-        $dayClosure = DayClosure::with('closer')->where('closed_date', $dateStr)->first();
-        return view('staff.eod', compact('date', 'unpaidToday', 'dayClosure'));
+        $date = \App\Support\DayReport::date($r->input('date'));
+        $rep = \App\Support\DayReport::build($date);
+        return view('staff.eod', ['date' => $date] + $rep);
     }
     public function closeDay(Request $r) {
-        $r->validate(['date' => 'nullable|date_format:Y-m-d', 'notes' => 'nullable|string|max:1000']);
-        $date = $r->input('date') ? Carbon::createFromFormat('Y-m-d', $r->input('date')) : now();
+        $r->validate(['date' => 'required|date_format:Y-m-d', 'notes' => 'nullable|string|max:1000']);
+        $date = \App\Support\DayReport::date($r->input('date'));
         $dateStr = $date->format('Y-m-d');
         $label = $date->format('d-m-Y');
-        if (DayClosure::whereDate('closed_date', $dateStr)->exists()) {
-            return back()->withErrors(['eod' => "Tidak boleh EOD lagi untuk tanggal {$label}"])->withInput();
+        $eod = \App\Support\DayReport::eod($date);
+        if ($eod['closure']) {
+            return back()->withErrors(['eod' => "Tanggal {$label} sudah di-EOD, tidak bisa EOD lagi."]);
         }
-        $unpaid = Order::whereDate('created_at', $dateStr)->where('payment_status', 'unpaid')->count();
-        if ($unpaid > 0) {
-            return back()->withErrors(['eod' => "Tidak bisa tutup hari, masih ada {$unpaid} pesanan yang belum dibayar."])->withInput();
+        if ($eod['hard']) {
+            return back()->withErrors(['eod' => $eod['hard'][0]]);
+        }
+        // Pesanan belum bayar hari itu: yang ternyata sudah dibayar QRIS dilunasi, sisanya dibatalkan & dihapus.
+        $pay = app(PaymentController::class);
+        $ids = [];
+        foreach (Order::whereDate('created_at', $dateStr)->where('payment_status', 'unpaid')->get() as $o) {
+            try {
+                if ($o->payment_method === 'qris' && $o->midtrans_order_id) {
+                    if (QrisTools::isSettled($o)) { $pay->markQrisPaid($o); continue; }
+                    QrisTools::cancel($o);
+                }
+            } catch (\Throwable $e) { /* lanjut; QR akan kedaluwarsa sendiri */ }
+            $ids[] = $o->id;
+        }
+        if ($ids) {
+            OrderItem::whereIn('order_id', $ids)->delete();
+            Order::whereIn('id', $ids)->delete();
         }
         try {
-            DayClosure::create([
-                'closed_date' => $dateStr,
-                'closed_by' => $r->user()->id,
-                'closed_at' => now(),
-                'notes' => $r->input('notes'),
-            ]);
+            DayClosure::create(['closed_date' => $dateStr, 'closed_by' => $r->user()->id, 'closed_at' => now(), 'notes' => $r->input('notes')]);
         } catch (\Illuminate\Database\QueryException $e) {
-            return back()->withErrors(['eod' => "Tidak boleh EOD lagi untuk tanggal {$label}"])->withInput();
+            return back()->withErrors(['eod' => "Tanggal {$label} sudah di-EOD, tidak bisa EOD lagi."]);
         }
-        return redirect()->route('staff.eod', ['date' => $dateStr])->with('ok', 'Hari berhasil ditutup (EOD).');
+        $msg = 'Hari ' . $label . ' berhasil ditutup (EOD).' . ($ids ? ' ' . count($ids) . ' pesanan belum bayar dihapus.' : '');
+        return redirect()->route('staff.eod', ['date' => $dateStr])->with('ok', $msg);
     }
 }
