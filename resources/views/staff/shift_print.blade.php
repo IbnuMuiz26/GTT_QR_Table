@@ -12,7 +12,7 @@
 <div class="r"><b>Total Omzet</b><b>{{ number_format($summary['total'],0,',','.') }}</b></div>
 <hr>
 <div class="r"><span>Setoran</span><span>{{ number_format($shift->setoran,0,',','.') }}</span></div>
-<div class="r"><span>Cash Seharusnya</span><span>{{ number_format($shift->expected_cash,0,',','.') }}</span></div>
+<div class="r"><span>Total Tunai</span><span>{{ number_format($shift->expected_cash,0,',','.') }}</span></div>
 <div class="r"><b>Selisih</b><b>
 @if($shift->selisih > 0) +{{ number_format($shift->selisih,0,',','.') }}
 @elseif($shift->selisih < 0) -{{ number_format(abs($shift->selisih),0,',','.') }}

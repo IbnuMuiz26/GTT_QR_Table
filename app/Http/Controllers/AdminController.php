@@ -195,6 +195,13 @@ class AdminController extends Controller {
         return view('admin.laporan', ['date' => $date] + \App\Support\DayReport::build($date));
     }
 
+    public function laporanCetak(Request $r) {
+        $r->validate(['date' => 'nullable|date_format:Y-m-d', 'size' => 'nullable|in:kecil,besar']);
+        $date = \App\Support\DayReport::date($r->input('date'));
+        $size = $r->input('size', 'kecil');
+        return view($size === 'besar' ? 'admin.laporan_print_besar' : 'admin.laporan_print_kecil', ['date' => $date] + \App\Support\DayReport::build($date));
+    }
+
     public function voidCodeForm() {
         return view('admin.kode_void', ['result' => null]);
     }

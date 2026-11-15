@@ -9,9 +9,19 @@
 @endphp
 <style>@media print{nav,.no-print{display:none !important} body{background:#fff}}</style>
 
-<div class="no-print flex flex-wrap items-center justify-between gap-2 mb-4">
+<div class="no-print flex flex-wrap items-center justify-between gap-2 mb-4" x-data="{ pr:false }">
   @include('staff._date_nav', ['route' => 'staff.laporan'])
-  <button onclick="window.print()" class="bg-slate-800 text-white rounded-lg px-4 py-2.5 text-sm font-semibold">Cetak</button>
+  <button type="button" @click="pr=true" class="bg-slate-800 text-white rounded-lg px-4 py-2.5 text-sm font-semibold">Cetak</button>
+  <div x-show="pr" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @keydown.escape.window="pr=false">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-xs p-5 text-center" @click.outside="pr=false">
+      <p class="font-bold text-lg mb-4">Cetak laporan penjualan {{ $date->isToday() ? 'hari ini' : 'tanggal ' . $date->format('d/m/Y') }}?</p>
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <a href="{{ route('staff.laporan.print', ['date' => $date->format('Y-m-d'), 'size' => 'kecil']) }}" target="_blank" @click="pr=false" class="bg-slate-800 text-white rounded-lg py-3 font-semibold">Kecil</a>
+        <a href="{{ route('staff.laporan.print', ['date' => $date->format('Y-m-d'), 'size' => 'besar']) }}" target="_blank" @click="pr=false" class="bg-slate-800 text-white rounded-lg py-3 font-semibold">Besar</a>
+      </div>
+      <button type="button" @click="pr=false" class="w-full border rounded-lg py-2.5 font-semibold">Batal</button>
+    </div>
+  </div>
 </div>
 
 <div class="flex flex-wrap items-center gap-2 mb-3">

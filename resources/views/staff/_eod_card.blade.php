@@ -10,9 +10,20 @@
   @if($c)
     <p class="text-sm text-gray-700">Ditutup oleh <b>{{ $c->closer->name ?? '-' }}</b> · {{ $c->closed_at->format('d/m/Y H:i') }}@if($c->notes)<br><span class="text-gray-500">{{ $c->notes }}</span>@endif</p>
   @else
-    <button type="button" @click="start()" @disabled($future)
-      class="w-full rounded-lg px-4 py-3 font-semibold text-white bg-red-700 disabled:bg-gray-300 disabled:text-gray-500">Tutup Hari</button>
+    <button type="button" @click="stage='ask'" @disabled($future)
+      class="w-full rounded-lg px-4 py-3 font-semibold text-white bg-red-700 disabled:bg-gray-300 disabled:text-gray-500">Proses</button>
     @if($future)<p class="text-xs text-gray-500 mt-2">Tanggal ini belum tiba.</p>@endif
+
+    {{-- Tanya dulu --}}
+    <div x-show="stage==='ask'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @keydown.escape.window="stage==='ask' && (stage='')">
+      <div class="bg-white rounded-xl shadow-xl w-full max-w-xs p-5 text-center">
+        <p class="font-bold text-lg mb-4">Proses EOD?</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" @click="stage=''" class="border rounded-lg py-2.5 font-semibold">Tidak</button>
+          <button type="button" @click="start()" class="bg-red-700 text-white rounded-lg py-2.5 font-semibold">Ya</button>
+        </div>
+      </div>
+    </div>
 
     {{-- Proses --}}
     <div x-show="stage==='run'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

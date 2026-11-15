@@ -49,6 +49,7 @@ Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff
     Route::middleware('grade:4')->group(function () {
         Route::get('/selesai', [StaffController::class, 'done'])->name('done');
         Route::get('/laporan', [AdminController::class, 'laporan'])->name('laporan');
+        Route::get('/laporan/cetak', [AdminController::class, 'laporanCetak'])->name('laporan.print');
         Route::get('/histori', [AdminController::class, 'histori'])->name('histori');
         Route::get('/kode-void', [AdminController::class, 'voidCodeForm'])->name('voidcode');
         Route::post('/kode-void', [AdminController::class, 'voidCodeGenerate'])->name('voidcode.generate');
