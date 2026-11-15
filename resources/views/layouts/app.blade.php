@@ -72,7 +72,7 @@
     ['key'=>'selesai','icon'=>'done','label'=>'Selesai','routeName'=>'staff.done','url'=>route('staff.done'),'min'=>4],
     ['key'=>'reprint','icon'=>'print','label'=>'Reprint','action'=>'reprint'],
     ['key'=>'clerek','icon'=>'clerek','label'=>'Clerek','action'=>'clerek'],
-    ['key'=>'eod','icon'=>'eod','label'=>'EOD','routeName'=>'staff.eod','url'=>route('staff.eod')],
+    ['key'=>'eod','icon'=>'eod','label'=>'EOD','action'=>'eod'],
     ['key'=>'qr','icon'=>'qr','label'=>'QR','routeName'=>'admin.qr','url'=>route('admin.qr'),'min'=>5],
     ['key'=>'histori','icon'=>'histori','label'=>'Histori','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
     ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
@@ -270,6 +270,8 @@
   </div>
   @endif
 
+  @include('staff._eod_modal')
+
   <div x-show="clerekOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" @click.outside="clerekOpen=false">
       <button @click="clerekOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
@@ -339,6 +341,7 @@ window.__markNotifSeen = function () {
     if (item.action === 'notif') return 'x-on:click="notifOpen=true"';
     if (item.action === 'kalkulator') return 'x-on:click="kalkulatorOpen=true"';
     if (item.action === 'clerek') return 'x-on:click="clerekOpen=true"';
+    if (item.action === 'eod') return 'x-on:click="$dispatch(\'open-eod\')"';
     return '';
   }
   function actionAttrDrawer(item) {
@@ -346,6 +349,7 @@ window.__markNotifSeen = function () {
     if (item.action === 'notif') return 'x-on:click="drawerOpen=false; notifOpen=true"';
     if (item.action === 'kalkulator') return 'x-on:click="drawerOpen=false; kalkulatorOpen=true"';
     if (item.action === 'clerek') return 'x-on:click="drawerOpen=false; clerekOpen=true"';
+    if (item.action === 'eod') return 'x-on:click="drawerOpen=false; $dispatch(\'open-eod\')"';
     return '';
   }
 

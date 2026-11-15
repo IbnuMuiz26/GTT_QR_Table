@@ -49,9 +49,6 @@
   @endif
 </div>
 
-{{-- EOD --}}
-<div class="mb-4">@include('staff._eod_card')</div>
-
 @if($summary['count'] > 0)
 <div class="grid md:grid-cols-2 gap-3 mb-4">
   <div class="bg-white rounded-xl shadow p-4">

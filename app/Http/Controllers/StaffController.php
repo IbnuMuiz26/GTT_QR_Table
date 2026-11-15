@@ -290,12 +290,6 @@ class StaffController extends Controller {
         return view('staff.shift_print', compact('shift', 'summary'));
     }
 
-    public function eod(Request $r) {
-        $r->validate(['date' => 'nullable|date_format:Y-m-d']);
-        $date = \App\Support\DayReport::date($r->input('date'));
-        $rep = \App\Support\DayReport::build($date);
-        return view('staff.eod', ['date' => $date] + $rep);
-    }
     /** Pengecekan sebelum EOD (dipanggil halaman saat tombol Tutup Hari ditekan). */
     public function eodCheck(Request $r) {
         $r->validate(['date' => 'required|date_format:Y-m-d']);
@@ -340,6 +334,6 @@ class StaffController extends Controller {
         }
         $msg = 'Hari ' . $label . ' berhasil ditutup (EOD).' . ($ids ? ' ' . count($ids) . ' pesanan belum bayar dihapus.' : '');
         if ($r->expectsJson()) { session()->flash('ok', $msg); return response()->json(['ok' => true, 'message' => $msg]); }
-        return redirect()->route('staff.eod', ['date' => $dateStr])->with('ok', $msg);
+        return redirect()->route('staff.orders')->with('ok', $msg);
     }
 }
