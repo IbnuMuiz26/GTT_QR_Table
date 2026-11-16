@@ -208,7 +208,8 @@ class StaffController extends Controller {
             $unpaidCount = Order::where('created_at', '>=', $shift->opened_at)->where('payment_status', 'unpaid')->count();
         }
         $lastClosed = Shift::where('status', 'closed')->latest('closed_at')->first();
-        return view('staff.shift', compact('shift', 'unpaidCount', 'lastClosed'));
+        $noShift = \App\Http\Middleware\ShiftOpenMiddleware::noShift($r->user());
+        return view('staff.shift', compact('shift', 'unpaidCount', 'lastClosed', 'noShift'));
     }
     public function openShift(Request $r) {
         if (Shift::current()) {

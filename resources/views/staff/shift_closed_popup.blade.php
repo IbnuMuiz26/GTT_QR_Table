@@ -44,5 +44,6 @@
     </div>
 
     <a href="{{ route('login') }}" class="no-print block text-center mt-5 text-sm text-slate-500 underline">Kembali ke Login</a>
+    <p class="no-print text-center mt-1 text-xs text-gray-400">Untuk EOD, login kembali dengan NIK Anda.</p>
   </div>
 </body></html>

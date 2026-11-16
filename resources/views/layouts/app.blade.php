@@ -82,6 +82,10 @@
     ['key'=>'kirimnotif','icon'=>'bell','label'=>'Kirim Notifikasi','action'=>'notif','min'=>4],
   ];
   $allNavItems = array_values(array_filter($allNavItems, fn ($i) => $grade >= ($i['min'] ?? 3)));
+  // Kasir tanpa shift terbuka (sudah clerek): hanya menu EOD
+  if (\App\Http\Middleware\ShiftOpenMiddleware::noShift(auth()->user())) {
+    $allNavItems = array_values(array_filter($allNavItems, fn ($i) => $i['key'] === 'eod'));
+  }
 @endphp
 
 @php

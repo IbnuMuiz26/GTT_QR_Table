@@ -25,7 +25,7 @@ Route::post('/midtrans/notification', [PaymentController::class, 'notification']
 
 Route::get('/shift-selesai/{shift}', [StaffController::class, 'shiftClosedPopup'])->name('shift.closedPopup');
 
-Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff.')->group(function () {
+Route::middleware(['auth', 'role:karyawan,admin', 'shift.open'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('/', [StaffController::class, 'orders'])->name('orders');
     Route::get('/orders/poll', [StaffController::class, 'poll'])->name('orders.poll');
     Route::get('/orders/cari', [StaffController::class, 'search'])->name('orders.search');

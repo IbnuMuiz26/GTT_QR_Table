@@ -2,7 +2,12 @@
 @section('title', 'Clerek')
 @section('content')
 <h1 class="text-xl font-bold mb-3">Clerek (Tutup Shift)</h1>
-@if($shift)
+@if($noShift)
+  <div class="bg-white rounded-lg shadow p-4 mb-4">
+    <p class="text-gray-700 mb-3">Shift Anda sudah ditutup. Sampai shift berikutnya, Anda hanya bisa melakukan EOD (tutup hari).</p>
+    <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-eod'))" class="bg-red-700 text-white rounded px-4 py-2 font-semibold w-full">EOD (Tutup Hari)</button>
+  </div>
+@elseif($shift)
   <div class="bg-white rounded-lg shadow p-4 mb-4">
     <p class="text-sm text-gray-500 mb-3">Dibuka oleh {{ $shift->opener->name }} · {{ $shift->opened_at->format('d/m/Y H:i') }}</p>
 

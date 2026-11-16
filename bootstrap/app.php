@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
             'grade' => \App\Http\Middleware\GradeMiddleware::class,
+            'shift.open' => \App\Http\Middleware\ShiftOpenMiddleware::class,
         ]);
         $middleware->validateCsrfTokens(except: ["midtrans/notification"]);
     })
