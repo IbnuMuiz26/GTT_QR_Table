@@ -7,7 +7,7 @@
   <p class="text-gray-500">{{ $order->table->name }}</p>
   <div class="text-2xl font-mono font-bold">{{ $order->code }}</div>
   <div class="text-left text-sm border-t pt-3">
-    @foreach($order->items as $i)<div class="flex justify-between"><span>{{ $i->qty }}x {{ $i->name }}</span><span>{{ number_format($i->price*$i->qty,0,',','.') }}</span></div>@endforeach
+    @foreach($order->items as $i)<div class="py-0.5">@include('partials.item_lines', ['name' => $i->name, 'price' => $i->price, 'qty' => $i->qty, 'addons' => $i->addons])</div>@endforeach
     <div class="flex justify-between font-bold border-t mt-2 pt-2"><span>Total</span><span>Rp {{ number_format($order->total,0,',','.') }}</span></div>
   </div>
 

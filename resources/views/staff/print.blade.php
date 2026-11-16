@@ -28,7 +28,9 @@ hr{border:0;border-top:1px dashed #000}
 @if($order->customer_name)<div>Nama  : {{ $order->customer_name }}</div>@endif
 <hr>
 @foreach($order->items as $i)
-  <div>{{ $i->name }} x{{ $i->qty }}</div>
+  @php $p = $i->parts; @endphp
+  <div>{{ $p['name'] }} x{{ $i->qty }}</div>
+  @foreach($p['addons'] as $a)<div>- {{ $a['name'] ?? '' }} ({{ number_format((int)($a['price'] ?? 0),0,',','.') }})</div>@endforeach
   <div class="r"><span>{{ number_format($i->original_price ?? $i->price,0,',','.') }}</span><span>{{ number_format($i->price,0,',','.') }}</span></div>
 @endforeach
 <hr>

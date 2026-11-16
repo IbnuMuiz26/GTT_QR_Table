@@ -16,7 +16,7 @@
       @endif
     </div>
   </div>
-  <ul class="text-sm my-2">@foreach($o->items as $i)<li>{{ $i->qty }}x {{ $i->name }}</li>@endforeach</ul>
+  <ul class="text-sm my-2">@foreach($o->items as $i)<li>@include('partials.item_lines', ['name' => $i->name, 'price' => $i->price, 'qty' => $i->qty, 'addons' => $i->addons])</li>@endforeach</ul>
   @if($o->note)<div class="text-sm bg-yellow-50 p-2 rounded mb-2">Catatan: {{ $o->note }}</div>@endif
   <div class="flex gap-2 flex-wrap">
     @if($o->status==='pending')

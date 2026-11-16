@@ -19,10 +19,7 @@
 
     <div class="bg-white rounded-xl shadow p-4 mb-3">
       @foreach($rows as $r)
-        <div class="flex justify-between gap-3 text-sm py-1">
-          <span class="min-w-0 break-words">{{ $r['qty'] }}x {{ $r['name'] }}</span>
-          <span class="shrink-0">{{ number_format($r['price'] * $r['qty'], 0, ',', '.') }}</span>
-        </div>
+        <div class="text-sm py-1">@include('partials.item_lines', ['name' => $r['name'], 'price' => $r['price'], 'qty' => $r['qty'], 'addons' => $r['addons'] ?? null])</div>
       @endforeach
       <div class="flex justify-between font-bold border-t mt-2 pt-2"><span>Total</span><span>Rp {{ number_format($total, 0, ',', '.') }}</span></div>
     </div>
