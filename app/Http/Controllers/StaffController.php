@@ -209,6 +209,11 @@ class StaffController extends Controller {
         $order->load('items', 'table', 'cashier');
         return view('staff.print', compact('order'));
     }
+    /** Struk teks polos untuk RawBT (Android). w = lebar karakter: 32 (kertas 58mm) atau 48 (80mm). */
+    public function printText(Request $r, Order $order) {
+        $w = (int) $r->query('w') === 48 ? 48 : 32;
+        return response(implode("\n", \App\Services\WhatsApp::receiptLines($order, $w)) . "\n\n\n", 200, ['Content-Type' => 'text/plain; charset=utf-8']);
+    }
 
     public function shift(Request $r) {
         $shift = Shift::current();
