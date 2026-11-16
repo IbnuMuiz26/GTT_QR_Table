@@ -1,6 +1,11 @@
-@extends('layouts.app')
-@section('title', 'Transaksi QRIS (Sandbox)')
-@section('content')
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Transaksi QRIS (Sandbox)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+</head><body class="bg-gray-100 text-gray-800 p-4">
 <div x-data="{ ok: null }" class="max-w-5xl">
   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
     <div>
@@ -8,7 +13,7 @@
       <p class="text-xs text-gray-500">Untuk membayar QR sandbox lewat simulator. Halaman memuat ulang otomatis tiap 10 detik.</p>
     </div>
     <div class="flex gap-2">
-      <a href="{{ route('admin.sandbox') }}" class="border bg-white rounded-lg px-3 py-2 text-sm font-semibold">Muat ulang</a>
+      <a href="{{ url()->current() }}" class="border bg-white rounded-lg px-3 py-2 text-sm font-semibold">Muat ulang</a>
       <a href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noopener" class="bg-slate-800 text-white rounded-lg px-3 py-2 text-sm font-semibold">Buka Simulator</a>
     </div>
   </div>
@@ -54,4 +59,4 @@
   </div>
 </div>
 <script>setTimeout(() => location.reload(), 10000);</script>
-@endsection
+</body></html>

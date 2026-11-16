@@ -195,23 +195,6 @@ class AdminController extends Controller {
         return view('admin.laporan', ['date' => $date] + \App\Support\DayReport::build($date));
     }
 
-    /** Daftar transaksi QRIS (mirip dashboard Midtrans) untuk membantu membayar QR sandbox lewat simulator. */
-    public function sandbox() {
-        abort_if(config('midtrans.is_production'), 404);
-        $rows = Order::where('payment_method', 'qris')->latest()->limit(100)->get()->map(function ($o) {
-            $expired = $o->payment_expires_at && $o->payment_expires_at->isPast();
-            $status = match (true) {
-                $o->payment_status === 'paid' => 'Settlement',
-                $o->payment_status === 'void' => 'Void',
-                !$o->payment_qr_url => 'Gagal',
-                $expired => 'Expired',
-                default => 'Pending',
-            };
-            return ['o' => $o, 'status' => $status, 'payable' => $status === 'Pending'];
-        });
-        return view('admin.sandbox', compact('rows'));
-    }
-
     public function laporanCetak(Request $r) {
         $r->validate(['date' => 'nullable|date_format:Y-m-d', 'size' => 'nullable|in:kecil,besar']);
         $date = \App\Support\DayReport::date($r->input('date'));

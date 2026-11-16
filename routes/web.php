@@ -20,6 +20,7 @@ Route::get('/bayar/{order:code}', [PaymentController::class, 'show'])->name('pay
 Route::get('/bayar/{order:code}/status', [PaymentController::class, 'status'])->name('payment.status');
 Route::post('/bayar-kasir/{order:code}', [PaymentController::class, 'cash'])->name('payment.cash');
 Route::post('/batal/{order:code}', [PaymentController::class, 'cancel'])->name('payment.cancel');
+Route::get('/sandbox/{token}', [\App\Http\Controllers\SandboxController::class, 'index'])->name('sandbox');
 Route::post('/midtrans/notification', [PaymentController::class, 'notification'])->name('payment.notification');
 
 Route::get('/shift-selesai/{shift}', [StaffController::class, 'shiftClosedPopup'])->name('shift.closedPopup');
@@ -83,7 +84,6 @@ Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('adm
     Route::get('/pengaturan', [AdminController::class, 'pengaturanForm'])->name('pengaturan');
     Route::post('/pengaturan', [AdminController::class, 'pengaturanUpdate'])->name('pengaturan.update');
     Route::get('/wa', [WaController::class, 'form'])->name('wa');
-    Route::get('/sandbox', [AdminController::class, 'sandbox'])->name('sandbox');
     Route::post('/wa', [WaController::class, 'update'])->name('wa.update');
     Route::post('/wa/test', [WaController::class, 'test'])->name('wa.test');
 });
