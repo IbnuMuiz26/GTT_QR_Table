@@ -14,6 +14,10 @@
     <a href="{{ route('payment.show', $order->code) }}" class="block bg-green-600 text-white rounded p-3 font-semibold">Buat QR baru</a>
   </div>
   <p id="status" class="text-sm text-gray-400">Menunggu pembayaran...</p>
+  <div class="text-left text-sm border-t pt-3">
+    @foreach($order->items as $i)<div class="py-0.5">@include('partials.item_lines', ['name' => $i->name, 'price' => $i->price, 'qty' => $i->qty, 'addons' => $i->addons])</div>@endforeach
+    <div class="flex justify-between font-bold border-t mt-2 pt-2"><span>Total</span><span>Rp {{ number_format($order->total,0,',','.') }}</span></div>
+  </div>
   <form method="POST" action="{{ route('payment.cash', $order->code) }}">
     @csrf
     <button class="w-full bg-slate-700 text-white rounded p-3 text-sm font-semibold">Ganti ke bayar di kasir</button>
