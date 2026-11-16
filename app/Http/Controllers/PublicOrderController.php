@@ -134,10 +134,18 @@ class PublicOrderController extends Controller {
         Cache::put($tokenKey, $order->code, 900);
         session()->forget('checkout.' . $token);
 
+        // Kirim WA setelah respons terkirim dan di luar transaksi pesanan: kalau WA gagal/eror,
+        // pesanan yang sudah tersimpan tidak terpengaruh (sama seperti cashPending/orderPaid).
         if ($order->payment_method === 'cash') {
-            dispatch(fn () => WhatsApp::cashPending($order->fresh()))->afterResponse();
+            dispatch(function () use ($order) {
+                if ($o = $order->fresh()) WhatsApp::cashPending($o);
+            })->afterResponse();
             return redirect()->route('order.success', $order->code)->with('cart_done', $token);
         }
+        // QRIS (belum bayar): kirim link pesanan lewat WA "Saat pesanan dibuat"
+        dispatch(function () use ($order) {
+            if ($o = $order->fresh()) WhatsApp::orderCreated($o);
+        })->afterResponse();
         return redirect()->route('payment.show', $order->code)->with('cart_done', $token);
     }
 
