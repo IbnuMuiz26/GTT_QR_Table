@@ -73,6 +73,7 @@
     ['key'=>'reprint','icon'=>'print','label'=>'Reprint','action'=>'reprint'],
     ['key'=>'clerek','icon'=>'clerek','label'=>'Clerek','action'=>'clerek'],
     ['key'=>'eod','icon'=>'eod','label'=>'EOD','action'=>'eod'],
+    ['key'=>'setelan','icon'=>'gear','label'=>$grade >= 5 ? 'Setelan Kasir' : 'Pengaturan','action'=>'setelan'],
     ['key'=>'qr','icon'=>'qr','label'=>'QR','routeName'=>'admin.qr','url'=>route('admin.qr'),'min'=>5],
     ['key'=>'histori','icon'=>'histori','label'=>'Histori','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
     ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
@@ -92,7 +93,7 @@
 @endphp
 <div x-data="{
       staleOpen: {{ $staleShift ? 'true' : 'false' }},
-      settingsOpen:false, drawerOpen:false, reprintOpen:false, notifOpen:false, notifPanelOpen:false, hasUnread:false,
+      settingsOpen:false, setelanOpen:false, drawerOpen:false, reprintOpen:false, notifOpen:false, notifPanelOpen:false, hasUnread:false,
       kalkulatorOpen:false, clerekOpen:false, clerekStep2Open:false, clerekNik:'', clerekPassword:''
     }"
      x-init="hasUnread = window.__checkUnread ? window.__checkUnread() : false"
@@ -196,6 +197,18 @@
         <input name="code" placeholder="Ketik kode pesanan" class="flex-1 border rounded p-2 font-mono uppercase min-w-0" autocomplete="off" required>
         <button class="bg-slate-800 text-white px-4 rounded shrink-0">Print</button>
       </form>
+    </div>
+  </div>
+
+  <div x-show="setelanOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" @click.outside="setelanOpen=false">
+      <button @click="setelanOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
+      <h2 class="font-bold mb-3">Pengaturan</h2>
+      <div class="space-y-2">
+        <button type="button" data-autoprint-toggle class="w-full bg-slate-200 rounded px-3 py-2.5 text-sm text-left">Print otomatis pesanan baru: Mati</button>
+        <button type="button" data-sound-toggle class="w-full bg-slate-200 rounded px-3 py-2.5 text-sm text-left">Suara pesanan: Mati</button>
+      </div>
+      <p class="text-xs text-gray-500 mt-3">Pengaturan ini hanya berlaku di perangkat ini. Print otomatis jalan selama halaman kasir terbuka. Agar struk tercetak tanpa dialog, buka Chrome dengan opsi <span class="font-mono">--kiosk-printing</span> dan set printer bawaan.</p>
     </div>
   </div>
 
@@ -342,6 +355,7 @@ window.__markNotifSeen = function () {
     if (item.action === 'kalkulator') return 'x-on:click="kalkulatorOpen=true"';
     if (item.action === 'clerek') return 'x-on:click="clerekOpen=true"';
     if (item.action === 'eod') return 'x-on:click="$dispatch(\'open-eod\')"';
+    if (item.action === 'setelan') return 'x-on:click="setelanOpen=true"';
     return '';
   }
   function actionAttrDrawer(item) {
@@ -350,6 +364,7 @@ window.__markNotifSeen = function () {
     if (item.action === 'kalkulator') return 'x-on:click="drawerOpen=false; kalkulatorOpen=true"';
     if (item.action === 'clerek') return 'x-on:click="drawerOpen=false; clerekOpen=true"';
     if (item.action === 'eod') return 'x-on:click="drawerOpen=false; $dispatch(\'open-eod\')"';
+    if (item.action === 'setelan') return 'x-on:click="drawerOpen=false; setelanOpen=true"';
     return '';
   }
 
@@ -441,6 +456,8 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
 (function () {
   const CFG = window.__orderSound || {};
   const ON = 'order_sound_on', LAST = 'order_last_id';
+  const AP = 'autoprint_on', AP_SINCE = 'autoprint_since', AP_DONE = 'autoprint_done';
+  const PRINT_URL = @json(route('staff.print', ['order' => '__ID__']));
   const ls = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -454,6 +471,52 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
         ? (on ? 'Suara: Aktif' : 'Suara: Mati')
         : (on ? '🔔 Suara pesanan: Aktif' : '🔇 Suara pesanan: Mati (ketuk untuk aktifkan)');
     });
+    const ap = ls.get(AP) === '1';
+    document.querySelectorAll('[data-autoprint-toggle]').forEach(b => {
+      b.textContent = ap ? '🖨️ Print otomatis pesanan baru: Aktif' : 'Print otomatis pesanan baru: Mati';
+    });
+  }
+
+  // Print otomatis: struk tiap pesanan lunas baru dicetak lewat iframe tersembunyi, satu per satu.
+  const printQueue = [];
+  let printing = false;
+  function printOne(id) {
+    return new Promise(resolve => {
+      const f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.removeEventListener('message', onMsg);
+        setTimeout(() => f.remove(), 500);
+        resolve();
+      };
+      const onMsg = e => { if (e.source === f.contentWindow && e.data && e.data.gttPrinted) finish(); };
+      window.addEventListener('message', onMsg);
+      setTimeout(finish, 30000);
+      f.src = PRINT_URL.replace('__ID__', encodeURIComponent(id));
+      document.body.appendChild(f);
+    });
+  }
+  async function runPrintQueue() {
+    if (printing) return;
+    printing = true;
+    try { while (printQueue.length) await printOne(printQueue.shift()); } finally { printing = false; }
+  }
+  function queueNewOrders(list) {
+    let done = [];
+    try { done = JSON.parse(ls.get(AP_DONE) || '[]') || []; } catch (e) {}
+    let since = parseInt(ls.get(AP_SINCE) || '0', 10) || 0;
+    list.forEach(o => {
+      if (done.includes(o.id)) return;
+      done.push(o.id);
+      since = Math.max(since, o.ts);
+      printQueue.push(o.id);
+    });
+    ls.set(AP_DONE, JSON.stringify(done.slice(-100)));
+    ls.set(AP_SINCE, String(since));
+    runPrintQueue();
   }
   function speak(text) {
     if (!('speechSynthesis' in window)) return false;
@@ -481,6 +544,18 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
   window.OrderSound = { speak: speak, playUrl: playUrl, play: playOrderSound };
 
   document.addEventListener('click', e => {
+    const a = e.target.closest('[data-autoprint-toggle]');
+    if (a) {
+      const wasOn = ls.get(AP) === '1';
+      ls.set(AP, wasOn ? '0' : '1');
+      if (!wasOn) {
+        // Hanya pesanan yang lunas SETELAH diaktifkan yang dicetak (bukan antrean lama)
+        ls.set(AP_SINCE, String(window.__srvNow || Math.floor(Date.now() / 1000)));
+        ls.set(AP_DONE, '[]');
+      }
+      labels();
+      return;
+    }
     const b = e.target.closest('[data-sound-toggle]');
     if (!b) return;
     const was = ls.get(ON) === '1';
@@ -513,9 +588,15 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
     busy = true;
     try {
       const wantHtml = route === 'staff.orders';
-      const r = await fetch(pollUrl + (wantHtml ? '?html=1' : ''), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+      const qs = [];
+      if (wantHtml) qs.push('html=1');
+      const apOn = ls.get(AP) === '1';
+      if (apOn) qs.push('since=' + (ls.get(AP_SINCE) || Math.floor(Date.now() / 1000)));
+      const r = await fetch(pollUrl + (qs.length ? '?' + qs.join('&') : ''), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
       if (!r.ok) return;
       const d = await r.json();
+      if (d.now) window.__srvNow = d.now;
+      if (apOn && Array.isArray(d.new) && d.new.length) queueNewOrders(d.new);
       document.querySelectorAll('[data-queue-count]').forEach(e => { e.textContent = d.pending; });
       document.querySelectorAll('[data-unpaid-count]').forEach(e => { e.textContent = d.unpaid; });
       const prev = parseInt(ls.get(LAST) || '', 10);

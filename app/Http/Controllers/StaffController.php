@@ -61,7 +61,16 @@ class StaffController extends Controller {
             'latest' => (int) (Order::where('payment_status', 'paid')->latest('paid_at')->value('paid_at')?->timestamp ?? 0),
             'pending' => Order::queue()->count(),
             'unpaid' => Order::where('payment_status', 'unpaid')->where('status', 'pending')->count(),
+            'now' => now()->timestamp,
         ];
+        // Print otomatis: perangkat kasir mengirim `since` (detik) dan mencetak pesanan lunas sejak itu.
+        // >= (bukan >) supaya pesanan di detik yang sama tidak terlewat; perangkat membuang id yang sudah dicetak.
+        if ($r->filled('since')) {
+            $since = Carbon::createFromTimestamp(max(0, (int) $r->query('since')));
+            $data['new'] = Order::where('payment_status', 'paid')->where('paid_at', '>=', $since)
+                ->oldest('paid_at')->limit(10)->get(['id', 'paid_at'])
+                ->map(fn ($o) => ['id' => $o->id, 'ts' => $o->paid_at->timestamp])->all();
+        }
         if ($r->boolean('html')) {
             $orders = Order::with('items', 'table')->queue()->oldest('paid_at')->get();
             $data['html'] = view('staff._orders_list', compact('orders'))->render();
