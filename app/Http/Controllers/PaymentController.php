@@ -127,6 +127,13 @@ class PaymentController extends Controller {
         ]);
     }
 
+    /** Demo: tandai pesanan QRIS lunas tanpa pembayaran sungguhan (hanya bila DEMO_PAY aktif dan masih sandbox). */
+    public function demo(Order $order) {
+        abort_unless(config('midtrans.demo_pay') && !config('midtrans.is_production'), 404);
+        if ($order->payment_method === 'qris' && $order->payment_status === 'unpaid') $this->markQrisPaid($order);
+        return redirect()->route('order.success', $order->code);
+    }
+
     public function markQrisPaid(Order $order): void {
         if ($this->closed($order)) return;
 

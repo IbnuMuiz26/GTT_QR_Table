@@ -14,6 +14,12 @@
     <a href="{{ route('payment.show', $order->code) }}" class="block bg-green-600 text-white rounded p-3 font-semibold">Buat QR baru</a>
   </div>
   <p id="status" class="text-sm text-gray-400">Menunggu pembayaran...</p>
+  @if(config('midtrans.demo_pay') && !config('midtrans.is_production'))
+  <form method="POST" action="{{ route('payment.demo', $order->code) }}">
+    @csrf
+    <button class="w-full bg-amber-500 text-white rounded p-3 text-sm font-semibold">Simulasi bayar (demo)</button>
+  </form>
+  @endif
   <form method="POST" action="{{ route('payment.cash', $order->code) }}">
     @csrf
     <button class="w-full bg-slate-700 text-white rounded p-3 text-sm font-semibold">Ganti ke bayar di kasir</button>

@@ -18,6 +18,7 @@ Route::get('/o/{code}', [PublicOrderController::class, 'success'])->name('order.
 
 Route::get('/bayar/{order:code}', [PaymentController::class, 'show'])->name('payment.show');
 Route::get('/bayar/{order:code}/status', [PaymentController::class, 'status'])->name('payment.status');
+Route::post('/bayar/{order:code}/simulasi', [PaymentController::class, 'demo'])->name('payment.demo');
 Route::post('/bayar-kasir/{order:code}', [PaymentController::class, 'cash'])->name('payment.cash');
 Route::post('/batal/{order:code}', [PaymentController::class, 'cancel'])->name('payment.cancel');
 Route::post('/midtrans/notification', [PaymentController::class, 'notification'])->name('payment.notification');
