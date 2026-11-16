@@ -83,6 +83,7 @@ Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('adm
     Route::get('/pengaturan', [AdminController::class, 'pengaturanForm'])->name('pengaturan');
     Route::post('/pengaturan', [AdminController::class, 'pengaturanUpdate'])->name('pengaturan.update');
     Route::get('/wa', [WaController::class, 'form'])->name('wa');
+    Route::get('/sandbox', [AdminController::class, 'sandbox'])->name('sandbox');
     Route::post('/wa', [WaController::class, 'update'])->name('wa.update');
     Route::post('/wa/test', [WaController::class, 'test'])->name('wa.test');
 });
