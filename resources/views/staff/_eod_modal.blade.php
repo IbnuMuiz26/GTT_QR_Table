@@ -1,6 +1,8 @@
 {{-- Popup Tutup Hari (EOD). Dibuka dari menu EOD lewat event "open-eod". --}}
-<div class="no-print" x-data="eodFlow({ checkUrl: @js(route('staff.eod.check')), closeUrl: @js(route('staff.eod.close')), csrf: @js(csrf_token()), today: @js(now()->format('Y-m-d')) })"
-     @open-eod.window="date = today; open = true">
+<div class="no-print" x-data="eodFlow({ checkUrl: @js(route('staff.eod.check')), closeUrl: @js(route('staff.eod.close')), logoutUrl: @js(route('logout')), csrf: @js(csrf_token()), today: @js(now()->format('Y-m-d')),
+       needPassword: @js((int) auth()->user()->grade < 4),
+       logoutAfter: @js(\App\Http\Middleware\ShiftOpenMiddleware::noShift(auth()->user())) })"
+     @open-eod.window="date = today; password = ''; open = true">
 
   {{-- Tutup Hari --}}
   <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @keydown.escape.window="stage==='' && (open=false)">
@@ -9,7 +11,13 @@
       <h2 class="font-bold text-lg mb-4">Tutup Hari</h2>
       <label class="text-xs text-gray-500 block mb-1">Tanggal</label>
       <input type="date" x-model="date" :max="today" class="w-full border rounded-lg p-2.5 mb-4">
-      <button type="button" @click="stage='ask'" :disabled="!date || date > today"
+      <template x-if="needPassword">
+        <div class="mb-4">
+          <label class="text-xs text-gray-500 block mb-1">Password Anda</label>
+          <input type="password" inputmode="numeric" maxlength="6" autocomplete="off" x-model="password" @input="password = password.replace(/\D/g,'')" placeholder="6 digit" class="w-full border rounded-lg p-2.5">
+        </div>
+      </template>
+      <button type="button" @click="stage='ask'" :disabled="!date || date > today || (needPassword && password.length < 1)"
         class="w-full rounded-lg px-4 py-3 font-semibold text-white bg-red-700 disabled:bg-gray-300 disabled:text-gray-500">Proses</button>
     </div>
   </div>
@@ -68,7 +76,7 @@
 function eodFlow(cfg) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   return {
-    open: false, stage: '', date: cfg.today, today: cfg.today, notes: '', confirmText: '', done: false, failed: false, steps: [],
+    open: false, stage: '', date: cfg.today, today: cfg.today, notes: '', password: '', needPassword: cfg.needPassword, confirmText: '', done: false, failed: false, steps: [],
     dateLabel() { const p = this.date.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; },
     reset() {
       this.done = false; this.failed = false;
@@ -83,9 +91,14 @@ function eodFlow(cfg) {
       this.reset(); this.stage = 'run'; this.steps[0].state = 'run';
       let info;
       try {
-        const res = await fetch(cfg.checkUrl + '?date=' + this.date, { headers: { 'Accept': 'application/json' } });
-        if (!res.ok) throw new Error('Gagal memeriksa. Coba lagi.');
-        info = await res.json();
+        const res = await fetch(cfg.checkUrl, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': cfg.csrf },
+          body: JSON.stringify({ date: this.date, password: this.password }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(j.message || 'Gagal memeriksa. Coba lagi.');
+        info = j;
       } catch (e) { return this.fail(0, e.message); }
       await wait(700);
       if (info.closed) return this.fail(0, 'Tanggal ini sudah di-EOD.');
@@ -107,14 +120,23 @@ function eodFlow(cfg) {
         const res = await fetch(cfg.closeUrl, {
           method: 'POST',
           headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': cfg.csrf },
-          body: JSON.stringify({ date: this.date, notes: this.notes }),
+          body: JSON.stringify({ date: this.date, notes: this.notes, password: this.password }),
         });
         const j = await res.json().catch(() => ({}));
         if (!res.ok || !j.ok) return this.fail(2, j.message || 'Gagal menutup hari.');
       } catch (e) { return this.fail(2, 'Koneksi bermasalah. Coba lagi.'); }
       await wait(500);
       this.steps[2].state = 'ok'; this.done = true;
+      this.password = '';
       await wait(900);
+      if (cfg.logoutAfter) {
+        // Kasir yang sudah clerek: selesai EOD -> keluar otomatis
+        const f = document.createElement('form');
+        f.method = 'POST'; f.action = cfg.logoutUrl;
+        f.innerHTML = '<input type="hidden" name="_token" value="' + cfg.csrf + '">';
+        document.body.appendChild(f); f.submit();
+        return;
+      }
       location.reload();
     },
   };

@@ -18,7 +18,6 @@ class AuthController extends Controller {
         $user = Auth::user();
 
         // Pembatasan shift hanya untuk Kasir (grade 3). Staff/Admin bebas login dan berwenang clerek kasir lain.
-        $noShiftMode = false;
         if ($user->role === 'karyawan' && (int) $user->grade < 4) {
             $openShift = Shift::current();
 
@@ -34,17 +33,15 @@ class AuthController extends Controller {
                     ->whereDate('closed_at', now()->format('Y-m-d'))
                     ->exists();
                 if ($closedToday) {
-                    // Sudah clerek: boleh masuk hanya untuk EOD (dibatasi ShiftOpenMiddleware), tanpa membuka shift baru.
-                    $noShiftMode = true;
-                } else {
-                    Shift::create(['opened_by' => $user->id, 'opened_at' => now(), 'status' => 'open']);
+                    Auth::logout();
+                    return back()->withErrors(['nik' => 'Anda sudah tutup shift (clerek) hari ini.'])->onlyInput('nik');
                 }
+                Shift::create(['opened_by' => $user->id, 'opened_at' => now(), 'status' => 'open']);
             }
         }
 
         $r->session()->regenerate();
         if ((int) $user->grade >= 4) session(['shift_prompt' => true]); // popup shift kasir lupa clerek
-        if ($noShiftMode) return redirect()->route('staff.shift')->with('info', 'Shift Anda hari ini sudah ditutup. Anda hanya bisa melakukan EOD.');
         return redirect()->route((int) $user->grade >= 5 ? 'admin.tables' : 'staff.orders');
     }
     public function lookup(Request $r) {

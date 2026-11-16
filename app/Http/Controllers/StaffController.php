@@ -260,11 +260,9 @@ class StaffController extends Controller {
         ]);
 
         if ($isSelf) {
-            $shiftId = $shift->id;
-            Auth::logout();
-            $r->session()->invalidate();
-            $r->session()->regenerateToken();
-            return redirect()->route('shift.closedPopup', $shiftId);
+            // Kasir tetap login tapi terbatas (ShiftOpenMiddleware: hanya shift & EOD) supaya bisa lanjut EOD.
+            // Logout lewat tombol di popup, atau otomatis setelah EOD berhasil.
+            return redirect()->route('shift.closedPopup', $shift->id);
         }
 
         return redirect()->route('staff.shift.print', $shift)->with('ok', 'Shift kasir berhasil ditutup.');
@@ -291,10 +289,29 @@ class StaffController extends Controller {
         return view('staff.shift_print', compact('shift', 'summary'));
     }
 
+    /** Kasir (grade < 4) wajib memasukkan password sendiri untuk EOD supaya tidak terjadi tidak sengaja. Staff/Admin tidak. */
+    private function eodPasswordError(Request $r): ?string {
+        $u = $r->user();
+        if ((int) $u->grade >= 4) return null;
+        $key = 'eod-pw:' . $u->id;
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return 'Terlalu banyak percobaan salah. Coba lagi ' . RateLimiter::availableIn($key) . ' detik lagi.';
+        }
+        if (!Hash::check((string) $r->input('password'), $u->password)) {
+            RateLimiter::hit($key, 300);
+            return 'Password salah.';
+        }
+        RateLimiter::clear($key);
+        return null;
+    }
+
     /** Pengecekan sebelum EOD (dipanggil halaman saat tombol Tutup Hari ditekan). */
     public function eodCheck(Request $r) {
         $r->validate(['date' => 'required|date_format:Y-m-d']);
-        $e = \App\Support\DayReport::eod(\App\Support\DayReport::date($r->input('date')));
+        if ($err = $this->eodPasswordError($r)) {
+            return response()->json(['message' => $err], 422);
+        }
+        $e =\App\Support\DayReport::eod(\App\Support\DayReport::date($r->input('date')));
         return response()->json([
             'closed' => (bool) $e['closure'], 'hard' => $e['hard'], 'unpaid' => $e['unpaid'], 'notDone' => $e['notDone'],
         ]);
@@ -302,7 +319,10 @@ class StaffController extends Controller {
     public function closeDay(Request $r) {
         $r->validate(['date' => 'required|date_format:Y-m-d', 'notes' => 'nullable|string|max:1000']);
         $fail = fn (string $m) => $r->expectsJson() ? response()->json(['ok' => false, 'message' => $m], 422) : back()->withErrors(['eod' => $m]);
-        $date = \App\Support\DayReport::date($r->input('date'));
+        if ($err = $this->eodPasswordError($r)) {
+            return $fail($err);
+        }
+        $date =\App\Support\DayReport::date($r->input('date'));
         $dateStr = $date->format('Y-m-d');
         $label = $date->format('d-m-Y');
         $eod = \App\Support\DayReport::eod($date);

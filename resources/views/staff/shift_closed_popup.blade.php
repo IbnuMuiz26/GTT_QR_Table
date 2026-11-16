@@ -43,7 +43,15 @@
       </div>
     </div>
 
-    <a href="{{ route('login') }}" class="no-print block text-center mt-5 text-sm text-slate-500 underline">Kembali ke Login</a>
-    <p class="no-print text-center mt-1 text-xs text-gray-400">Untuk EOD, login kembali dengan NIK Anda.</p>
+    @auth
+      <div class="no-print grid grid-cols-2 gap-2 mt-5">
+        <a href="{{ route('staff.shift') }}" class="bg-red-700 text-white text-center rounded-lg py-2.5 text-sm font-semibold">Lanjut EOD</a>
+        <form method="POST" action="{{ route('logout') }}">@csrf
+          <button class="w-full border rounded-lg py-2.5 text-sm font-semibold">Selesai &amp; Logout</button>
+        </form>
+      </div>
+    @else
+      <a href="{{ route('login') }}" class="no-print block text-center mt-5 text-sm text-slate-500 underline">Kembali ke Login</a>
+    @endauth
   </div>
 </body></html>
