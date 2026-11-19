@@ -42,9 +42,6 @@ Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff
     Route::post('/shift/buka', [StaffController::class, 'openShift'])->name('shift.open');
     Route::post('/shift/tutup', [StaffController::class, 'closeShift'])->name('shift.close');
     Route::get('/shift/{shift}/cetak', [StaffController::class, 'printShift'])->name('shift.print');
-    Route::redirect('/eod', '/staff/orders')->name('eod');
-    Route::get('/eod/cek', [StaffController::class, 'eodCheck'])->name('eod.check');
-    Route::post('/eod/tutup', [StaffController::class, 'closeDay'])->name('eod.close');
 
     // Staff (grade 4) dan Admin (grade 5)
     Route::middleware('grade:4')->group(function () {

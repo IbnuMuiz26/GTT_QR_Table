@@ -5,7 +5,6 @@
   $rp = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.');
   $maxHour = collect($hourly)->max('total') ?: 1;
   $maxTop = $top->max('qty') ?: 1;
-  $c = $eod['closure'];
 @endphp
 <style>@media print{nav,.no-print{display:none !important} body{background:#fff}}</style>
 
@@ -26,8 +25,6 @@
 
 <div class="flex flex-wrap items-center gap-2 mb-3">
   <h1 class="text-xl font-bold">Laporan Harian · {{ $date->locale('id')->translatedFormat('l, d F Y') }}</h1>
-  @if($c)<span class="text-xs font-semibold bg-green-100 text-green-800 rounded-full px-2.5 py-1">EOD ✓</span>
-  @else<span class="text-xs font-semibold bg-amber-100 text-amber-800 rounded-full px-2.5 py-1">Belum EOD</span>@endif
 </div>
 
 {{-- Ringkasan --}}

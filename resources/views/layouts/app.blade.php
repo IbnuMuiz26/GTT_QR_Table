@@ -44,7 +44,6 @@
     'kalkulator' => '<rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><circle cx="8" cy="11" r="0.8" fill="currentColor" stroke="none"/><circle cx="12" cy="11" r="0.8" fill="currentColor" stroke="none"/><circle cx="16" cy="11" r="0.8" fill="currentColor" stroke="none"/><circle cx="8" cy="14.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="0.8" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="0.8" fill="currentColor" stroke="none"/><circle cx="16" cy="18" r="0.8" fill="currentColor" stroke="none"/>',
     'print' => '<rect x="6" y="9" width="12" height="7" rx="1"/><path d="M8 9V5h8v4"/><rect x="8" y="16" width="8" height="4" rx="0.5"/>',
     'clerek' => '<rect x="4" y="7" width="16" height="11" rx="2"/><path d="M4 10h16"/><circle cx="16" cy="14" r="1.3"/>',
-    'eod' => '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     'done' => '<circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4"/>',
     'meja' => '<rect x="3" y="6" width="18" height="3" rx="1"/><line x1="6" y1="9" x2="6" y2="19"/><line x1="18" y1="9" x2="18" y2="19"/>',
     'menu' => '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 4v4l3-2 3 2V4"/>',
@@ -72,7 +71,6 @@
     ['key'=>'selesai','icon'=>'done','label'=>'Selesai','routeName'=>'staff.done','url'=>route('staff.done'),'min'=>4],
     ['key'=>'reprint','icon'=>'print','label'=>'Reprint','action'=>'reprint'],
     ['key'=>'clerek','icon'=>'clerek','label'=>'Clerek','action'=>'clerek'],
-    ['key'=>'eod','icon'=>'eod','label'=>'EOD','action'=>'eod'],
     ['key'=>'qr','icon'=>'qr','label'=>'QR','routeName'=>'admin.qr','url'=>route('admin.qr'),'min'=>5],
     ['key'=>'histori','icon'=>'histori','label'=>'Histori','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
     ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
@@ -270,7 +268,6 @@
   </div>
   @endif
 
-  @include('staff._eod_modal')
 
   <div x-show="clerekOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" @click.outside="clerekOpen=false">
@@ -289,8 +286,27 @@
     <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" @click.outside="clerekStep2Open=false">
       <button @click="clerekStep2Open=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
       <h2 class="font-bold mb-3">Tutup Shift</h2>
-      <form method="POST" action="{{ route('staff.shift.close') }}" class="space-y-2">
+      <form method="POST" action="{{ route('staff.shift.close') }}" class="space-y-2" x-data="{ run:false, s:0 }"
+            @submit.prevent="if (run) return; run=true; s=1; setTimeout(()=>s=2,700); setTimeout(()=>s=3,1400); setTimeout(()=>$el.submit(),2100)">
         @csrf
+        <div x-show="run" x-cloak class="absolute inset-0 z-10 bg-white rounded-xl p-5 flex flex-col justify-center">
+          <h3 class="font-bold text-lg mb-4">Menutup shift</h3>
+          <ul class="space-y-4">
+            <template x-for="(t, i) in [['Verifikasi','Memeriksa NIK dan password kasir'],['Setoran','Menghitung penjualan tunai dan selisih setoran'],['Tutup shift','Mencatat penutupan shift']]" :key="i">
+              <li class="flex gap-3">
+                <span class="mt-0.5 w-5 h-5 shrink-0 flex items-center justify-center">
+                  <svg x-show="s===i+1" class="animate-spin w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".25" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                  <span x-show="s>i+1" class="text-green-600 font-bold">✓</span>
+                  <span x-show="s<i+1" class="w-3 h-3 rounded-full border-2 border-gray-300"></span>
+                </span>
+                <div class="min-w-0">
+                  <div class="font-semibold text-sm" :class="s<i+1 ? 'text-gray-400' : ''" x-text="t[0]"></div>
+                  <div class="text-xs mt-0.5 text-gray-500" x-text="t[1]"></div>
+                </div>
+              </li>
+            </template>
+          </ul>
+        </div>
         <input type="hidden" name="username" :value="clerekNik">
         <input type="hidden" name="password" :value="clerekPassword">
         <input type="number" name="setoran" required min="0" placeholder="Jumlah Setoran Online" class="w-full border rounded p-2">
@@ -341,7 +357,6 @@ window.__markNotifSeen = function () {
     if (item.action === 'notif') return 'x-on:click="notifOpen=true"';
     if (item.action === 'kalkulator') return 'x-on:click="kalkulatorOpen=true"';
     if (item.action === 'clerek') return 'x-on:click="clerekOpen=true"';
-    if (item.action === 'eod') return 'x-on:click="$dispatch(\'open-eod\')"';
     return '';
   }
   function actionAttrDrawer(item) {
@@ -349,7 +364,6 @@ window.__markNotifSeen = function () {
     if (item.action === 'notif') return 'x-on:click="drawerOpen=false; notifOpen=true"';
     if (item.action === 'kalkulator') return 'x-on:click="drawerOpen=false; kalkulatorOpen=true"';
     if (item.action === 'clerek') return 'x-on:click="drawerOpen=false; clerekOpen=true"';
-    if (item.action === 'eod') return 'x-on:click="drawerOpen=false; $dispatch(\'open-eod\')"';
     return '';
   }
 
