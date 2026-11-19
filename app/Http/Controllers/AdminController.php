@@ -2,7 +2,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Storage;
-use App\Models\{DiningTable, Menu, Order, Shift, User, DayClosure, MenuAddonGroup, MenuAddonOption, MenuImage, Setting};
+use App\Models\{DiningTable, Menu, Order, Shift, User, MenuAddonGroup, MenuAddonOption, MenuImage, Setting};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
