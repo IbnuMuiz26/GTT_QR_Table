@@ -61,10 +61,17 @@ class StaffController extends Controller {
     public function poll(Request $r) {
         $this->reconcileQris();
         $this->purgeStaleUnpaid();
+        // Satu query untuk tiga angka (sebelumnya tiga query tiap polling).
+        $agg = Order::query()->selectRaw(
+            "count(*) filter (where status = 'pending' and payment_status = 'paid') as pending,
+             count(*) filter (where status = 'pending' and payment_status = 'unpaid' and (payment_method is null or payment_method <> 'cash' or created_at >= ?)) as unpaid,
+             max(paid_at) filter (where payment_status = 'paid') as latest",
+            [now()->subMinutes(15)]
+        )->first();
         $data = [
-            'latest' => (int) (Order::where('payment_status', 'paid')->latest('paid_at')->value('paid_at')?->timestamp ?? 0),
-            'pending' => Order::queue()->count(),
-            'unpaid' => Order::unpaidVisible()->count(),
+            'latest' => (int) ($agg->latest ? \Illuminate\Support\Carbon::parse($agg->latest)->timestamp : 0),
+            'pending' => (int) $agg->pending,
+            'unpaid' => (int) $agg->unpaid,
         ];
         if ($r->boolean('html')) {
             $orders = Order::with('items', 'table')->queue()->oldest('paid_at')->get();

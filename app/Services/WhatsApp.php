@@ -186,7 +186,9 @@ class WhatsApp
         if ($o->customer_name) $L[] = 'Nama   : ' . $a($o->customer_name);
         $L[] = $hr;
         foreach ($o->items as $i) {
-            foreach ($wrap($i->name . ' x' . $i->qty) as $l) $L[] = $l;
+            $p = $i->parts;
+            foreach ($wrap($p['name'] . ' x' . $i->qty) as $l) $L[] = $l;
+            foreach ($p['addons'] as $ad) foreach ($wrap('- ' . ($ad['name'] ?? '') . ' (' . number_format((int) ($ad['price'] ?? 0), 0, ',', '.') . ')') as $l) $L[] = $l;
             $L[] = $row($rp($i->original_price ?? $i->price), $rp($i->price));
         }
         $L[] = $hr;
