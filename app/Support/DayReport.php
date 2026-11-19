@@ -1,32 +1,13 @@
 <?php
 namespace App\Support;
 
-use App\Models\{DayClosure, Order, OrderItem, Shift};
+use App\Models\{Order, OrderItem, Shift};
 use Illuminate\Support\Carbon;
 
-/** Data laporan harian + status kesiapan EOD (dipakai halaman Laporan dan EOD). */
+/** Data laporan harian (dipakai halaman Laporan). */
 class DayReport {
     public static function date(?string $s): Carbon {
         return $s ? Carbon::createFromFormat('Y-m-d', $s)->startOfDay() : now()->startOfDay();
-    }
-
-    /** Syarat EOD. hard = menghalangi EOD, soft = peringatan. */
-    public static function eod(Carbon $date): array {
-        $d = $date->format('Y-m-d');
-        $closure = DayClosure::with('closer')->where('closed_date', $d)->first();
-        $openShifts = Shift::with('opener')->where('status', 'open')->where('opened_at', '<=', $date->copy()->endOfDay())->oldest('opened_at')->get();
-        $unpaid = Order::whereDate('created_at', $d)->where('payment_status', 'unpaid')->count();
-        $notDone = Order::where('payment_status', 'paid')->where('status', 'pending')->whereDate('paid_at', $d)->count();
-        $future = $date->gt(now()->startOfDay());
-        $hard = [];
-        if ($future) $hard[] = 'Tanggal ini belum tiba, EOD belum bisa dilakukan.';
-        foreach ($openShifts as $s) {
-            $hard[] = 'Shift ' . ($s->opener?->name ?? '-') . ' (NIK ' . ($s->opener?->email ?? '-') . ') belum clerek, dibuka sejak ' . $s->opened_at->format('d/m H:i') . '.';
-        }
-        return [
-            'closure' => $closure, 'openShifts' => $openShifts, 'unpaid' => $unpaid, 'notDone' => $notDone,
-            'hard' => $hard, 'canClose' => !$closure && !$hard,
-        ];
     }
 
     public static function build(Carbon $date): array {
@@ -66,6 +47,6 @@ class DayReport {
             'expected' => (int) $closed->sum('expected_cash'), 'setoran' => (int) $closed->sum('setoran'), 'selisih' => (int) $closed->sum('selisih'),
         ];
 
-        return compact('orders', 'voided', 'summary', 'hourly', 'top', 'shifts', 'cashCheck') + ['eod' => self::eod($date)];
+        return compact('orders', 'voided', 'summary', 'hourly', 'top', 'shifts', 'cashCheck');
     }
 }
