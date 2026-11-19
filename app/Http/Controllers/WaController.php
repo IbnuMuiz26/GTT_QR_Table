@@ -16,6 +16,7 @@ class WaController extends Controller
             'onPaid'    => Setting::get('wa_on_paid', '1') === '1',
             'publicUrl' => Setting::get('wa_public_url', ''),
             'tplOrder'  => Setting::get('wa_tpl_order', WhatsApp::TPL_ORDER),
+            'tplCash'   => Setting::get('wa_tpl_cash', WhatsApp::TPL_CASH . WhatsApp::TPL_CASH_QRIS),
             'tplPaid'   => Setting::get('wa_tpl_paid', WhatsApp::TPL_PAID),
             'last'      => Setting::get('wa_last', ''),
             'hasGd'     => function_exists('imagecreatetruecolor'),
@@ -29,6 +30,7 @@ class WaController extends Controller
             'wa_public_url' => 'nullable|url|max:200',
             'wa_tpl_order'  => 'nullable|string|max:1000',
             'wa_tpl_paid'   => 'nullable|string|max:1000',
+            'wa_tpl_cash'   => 'nullable|string|max:1000',
         ]);
         if (!empty($d['wa_token'])) Setting::set('wa_token', trim($d['wa_token']));
         Setting::set('wa_enabled', $r->boolean('wa_enabled') ? '1' : '0');
@@ -36,6 +38,7 @@ class WaController extends Controller
         Setting::set('wa_on_paid', $r->boolean('wa_on_paid') ? '1' : '0');
         Setting::set('wa_public_url', rtrim((string) ($d['wa_public_url'] ?? ''), '/'));
         Setting::set('wa_tpl_order', $d['wa_tpl_order'] ?? '');
+        Setting::set('wa_tpl_cash', $d['wa_tpl_cash'] ?? '');
         Setting::set('wa_tpl_paid', $d['wa_tpl_paid'] ?? '');
         return back()->with('ok', 'Pengaturan WhatsApp disimpan');
     }

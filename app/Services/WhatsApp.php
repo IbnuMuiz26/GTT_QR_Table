@@ -120,7 +120,8 @@ class WhatsApp
             if (!$o->customer_phone || !self::enabled() || Setting::get('wa_on_order', '1') !== '1') return;
             $v = self::vars($o);
             $v['link_bayar'] = self::linkBayar($o) ?? '';
-            $tpl = Setting::get('wa_tpl_cash', self::TPL_CASH) . ($v['link_bayar'] !== '' ? self::TPL_CASH_QRIS : '');
+            $tpl = Setting::get('wa_tpl_cash', self::TPL_CASH . self::TPL_CASH_QRIS);
+            if ($v['link_bayar'] === '') $tpl = implode("\n", array_filter(explode("\n", $tpl), fn ($l) => !str_contains($l, '{link_bayar}')));
             [$ok, $info] = self::send($o->customer_phone, self::render($tpl, $v));
             self::log($ok, $info, $o->code);
         } catch (\Throwable $e) {

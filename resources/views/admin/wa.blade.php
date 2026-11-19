@@ -27,9 +27,12 @@
 
   <div class="bg-white rounded-lg shadow p-4 space-y-2">
     <h2 class="font-semibold">Isi pesan</h2>
-    <p class="text-xs text-gray-500">Kode yang bisa dipakai: {nama} {resto} {kode} {meja} {total} {link}</p>
+    <p class="text-xs text-gray-500">Kode yang bisa dipakai: {nama} {resto} {kode} {meja} {total} {link}. Khusus bayar di kasir: {link_bayar} (baris yang memuatnya dihapus otomatis jika tidak ada link).</p>
     <label class="text-sm block">Pesan saat pesanan dibuat
       <textarea name="wa_tpl_order" rows="7" class="w-full border rounded p-2 mt-1 text-sm">{{ $tplOrder }}</textarea>
+    </label>
+    <label class="text-sm block">Pesan saat bayar di kasir
+      <textarea name="wa_tpl_cash" rows="7" class="w-full border rounded p-2 mt-1 text-sm">{{ $tplCash }}</textarea>
     </label>
     <label class="text-sm block">Pesan saat lunas (caption struk)
       <textarea name="wa_tpl_paid" rows="5" class="w-full border rounded p-2 mt-1 text-sm">{{ $tplPaid }}</textarea>
