@@ -25,11 +25,16 @@ class StaffController extends Controller {
             ->limit(5)->get()
             ->each(fn ($o) => QrisTools::isSettled($o) && $pay->markQrisPaid($o));
     }
-    /** Hapus pesanan belum bayar > 24 jam (dicek tiap 10 menit saat halaman kasir dibuka, tanpa cron). Yang ternyata sudah dibayar QRIS dilunasi, bukan dihapus. */
+    /** Hapus pesanan belum bayar (dicek tiap menit saat halaman kasir dibuka, tanpa cron): QRIS lewat 15 menit, bayar-di-kasir lewat 24 jam. Yang ternyata sudah dibayar QRIS dilunasi, bukan dihapus. */
     private function purgeStaleUnpaid(): void {
-        if (!Cache::add('purge-unpaid', 1, 600)) return;
+        if (!Cache::add('purge-unpaid', 1, 60)) return;
         $pay = app(PaymentController::class);
-        $stale = Order::where('payment_status', 'unpaid')->where('created_at', '<', now()->subHours(24))->limit(50)->get();
+        $stale = Order::where('payment_status', 'unpaid')->where(fn ($w) => $w
+            ->where('created_at', '<', now()->subHours(24))
+            ->orWhere(fn ($x) => $x->where('payment_method', '!=', 'cash')->where(fn ($y) => $y
+                ->where('payment_expires_at', '<', now())
+                ->orWhere(fn ($z) => $z->whereNull('payment_expires_at')->where('created_at', '<', now()->subMinutes(15))))))
+            ->limit(50)->get();
         $ids = [];
         foreach ($stale as $o) {
             if ($o->payment_method === 'qris' && $o->midtrans_order_id && QrisTools::isSettled($o)) {
@@ -51,7 +56,7 @@ class StaffController extends Controller {
         return view('staff.orders', [
             'html' => $html, 'sig' => md5($html),
             'queueCount' => $orders->count(),
-            'unpaidCount' => Order::where('payment_status', 'unpaid')->where('status', 'pending')->count(),
+            'unpaidCount' => Order::unpaidVisible()->count(),
         ]);
     }
     public function poll(Request $r) {
@@ -60,7 +65,7 @@ class StaffController extends Controller {
         $data = [
             'latest' => (int) (Order::where('payment_status', 'paid')->latest('paid_at')->value('paid_at')?->timestamp ?? 0),
             'pending' => Order::queue()->count(),
-            'unpaid' => Order::where('payment_status', 'unpaid')->where('status', 'pending')->count(),
+            'unpaid' => Order::unpaidVisible()->count(),
         ];
         if ($r->boolean('html')) {
             $orders = Order::with('items', 'table')->queue()->oldest('paid_at')->get();
@@ -76,7 +81,7 @@ class StaffController extends Controller {
         $orders = collect();
         if ($tab === 'unpaid' || mb_strlen($q) >= 2) {
             $query = $tab === 'unpaid'
-                ? Order::with('items', 'table')->where('payment_status', 'unpaid')->where('status', 'pending')->latest()
+                ? ($q === '' ? Order::unpaidVisible() : Order::where('payment_status', 'unpaid')->where('status', 'pending'))->with('items', 'table')->latest()
                 : Order::with('items', 'table')->queue()->oldest('paid_at');
             if ($q !== '') {
                 $like = '%' . mb_strtolower(addcslashes($q, '%_\\')) . '%';
