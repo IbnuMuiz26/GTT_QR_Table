@@ -33,7 +33,26 @@
   </form>
   <p class="text-xs text-gray-400">Simpan kode ini. Pesanan mulai dibuat setelah pembayaran.</p>
   @else
-  <p class="text-xs text-gray-400">Simpan kode ini.{{ $isPaid ? ' Pesanan sedang disiapkan.' : '' }}</p>
+  @if($order->status === 'done')
+  <div class="bg-green-100 text-green-800 rounded p-3 text-sm font-semibold">Pesanan sudah selesai. Selamat menikmati! 🍽️</div>
+  @elseif($isPaid)
+  <div class="bg-blue-50 text-blue-800 rounded p-3 text-sm font-semibold">👩‍🍳 Pesanan sedang disiapkan. Halaman ini akan berubah otomatis saat selesai.</div>
+  @endif
+  <p class="text-xs text-gray-400">Simpan kode ini.</p>
   @endif
 </div>
+@if($order->status !== 'void' && $order->status !== 'done')
+<script>
+(function () {
+  const url = "{{ route('payment.status', $order) }}";
+  const was = { paid: {{ $isPaid ? 'true' : 'false' }} };
+  setInterval(() => {
+    if (document.hidden) return;
+    fetch(url).then(r => r.json()).then(d => {
+      if (d.done || d.void || d.paid !== was.paid) location.reload();
+    }).catch(() => {});
+  }, 8000);
+})();
+</script>
+@endif
 @endsection

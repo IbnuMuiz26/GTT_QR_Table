@@ -51,7 +51,7 @@
   <tbody>
   @forelse($orders as $o)
     <tr><td>{{ $loop->iteration }}</td><td>{{ $o->paid_at?->format('H:i') }}</td><td>{{ $o->code }}</td><td>{{ $o->customer_name }}</td><td>{{ $o->table->name ?? '-' }}</td><td>{{ strtoupper($o->payment_method) }}</td>
-      <td>{{ $o->items->map(fn ($i) => $i->qty.'x '.$i->name)->join(', ') }}</td><td class="r">{{ $n($o->total) }}</td></tr>
+      <td>@foreach($o->items as $i)@php $pt = $i->parts; @endphp<div>{{ $i->qty }}x {{ $pt['name'] }}</div>@foreach($pt['addons'] as $ad)<div>&nbsp;&nbsp;- {{ $ad['name'] ?? '' }}</div>@endforeach @endforeach</td><td class="r">{{ $n($o->total) }}</td></tr>
   @empty<tr><td colspan="8">Belum ada transaksi.</td></tr>@endforelse
   </tbody>
   @if($orders->count())<tfoot><tr><th colspan="7" class="r">Total</th><th class="r">{{ $n($summary['total']) }}</th></tr></tfoot>@endif

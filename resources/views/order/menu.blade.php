@@ -88,11 +88,17 @@ $menuJson = $menus->map(function ($m) {
     <p class="text-sm text-gray-500 mt-1">{{ $table->name }}</p>
   </div>
 
+  <div class="relative mb-4">
+    <input type="search" x-model.debounce.150ms="q" placeholder="Cari menu..." class="w-full border rounded-xl pl-10 pr-3 py-2.5 bg-white text-sm">
+    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+  </div>
+  <p x-show="q.trim() && !visible.length" x-cloak class="text-center text-sm text-gray-500 py-8">Menu tidak ditemukan.</p>
+
   <template x-for="cat in categories" :key="cat">
     <div class="mb-5">
       <h2 class="font-semibold text-base mb-2 px-1" x-text="cat"></h2>
       <div class="space-y-2">
-        <template x-for="m in menus.filter(x=>x.category===cat)" :key="m.id">
+        <template x-for="m in visible.filter(x=>x.category===cat)" :key="m.id">
           <div class="bg-white rounded-xl shadow-sm overflow-hidden flex cursor-pointer active:bg-gray-50"
                @click="openDetail(m)">
             <img :src="m.image || 'https://placehold.co/120x120?text=No+Image'"
@@ -355,8 +361,13 @@ function cart(menus) {
     sel: {},
     qty: 1,
 
+    q: '',
+    get visible() {
+      const t = this.q.trim().toLowerCase();
+      return t ? this.menus.filter(m => (m.name + ' ' + (m.description || '') + ' ' + m.category).toLowerCase().includes(t)) : this.menus;
+    },
     get categories() {
-      return [...new Set(this.menus.map(m => m.category))];
+      return [...new Set(this.visible.map(m => m.category))];
     },
 
     rp(n) {

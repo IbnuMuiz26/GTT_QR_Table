@@ -123,7 +123,7 @@
         <div class="min-w-0">
           <div class="font-semibold truncate">{{ $o->customer_name ?: '(tanpa nama)' }} <span class="font-mono text-xs text-gray-500">{{ $o->code }}</span></div>
           <div class="text-xs text-gray-500">{{ $o->paid_at?->format('H:i') }} · {{ strtoupper($o->payment_method) }} · {{ $o->table->name ?? '-' }}</div>
-          <div class="text-xs text-gray-600 truncate">{{ $o->items->map(fn ($i) => $i->qty.'x '.$i->name)->join(', ') }}</div>
+          <div class="text-xs text-gray-600">@foreach($o->items as $i)@php $pt = $i->parts; @endphp<div class="truncate">{{ $i->qty }}x {{ $pt['name'] }}</div>@foreach($pt['addons'] as $ad)<div class="truncate pl-3 text-gray-400">- {{ $ad['name'] ?? '' }}</div>@endforeach @endforeach</div>
         </div>
         <div class="font-semibold shrink-0">{{ $rp($o->total) }}</div>
       </div>

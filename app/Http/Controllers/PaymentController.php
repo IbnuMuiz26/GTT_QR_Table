@@ -123,6 +123,8 @@ class PaymentController extends Controller {
         }
         return response()->json([
             'paid' => $order->payment_status === 'paid',
+            'done' => $order->status === 'done',
+            'void' => $order->status === 'void',
             'expired' => !$this->closed($order) && $order->payment_expires_at && $order->payment_expires_at->isPast(),
         ]);
     }
