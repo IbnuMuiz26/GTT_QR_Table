@@ -3,6 +3,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 class Shift extends Model {
     protected $guarded = [];
+    protected static function booted(): void {
+        static::creating(function (Shift $s) { if (empty($s->store_code)) $s->store_code = \App\Support\StoreCode::code(); });
+    }
     protected $casts = ['opened_at' => 'datetime', 'closed_at' => 'datetime'];
     public function opener() { return $this->belongsTo(User::class, 'opened_by'); }
     public function closer() { return $this->belongsTo(User::class, 'closed_by'); }

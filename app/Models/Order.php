@@ -3,6 +3,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 class Order extends Model {
     protected $guarded = [];
+    protected static function booted(): void {
+        static::creating(function (Order $o) { if (empty($o->store_code)) $o->store_code = \App\Support\StoreCode::code(); });
+    }
     protected $casts = ['done_at' => 'datetime', 'paid_at' => 'datetime', 'payment_expires_at' => 'datetime', 'voided_at' => 'datetime'];
     /** Antrean kasir/dapur: hanya pesanan yang sudah lunas dan belum selesai. */
     public function scopeQueue($q) { return $q->where('status', 'pending')->where('payment_status', 'paid'); }

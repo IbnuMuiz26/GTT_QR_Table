@@ -122,7 +122,7 @@ class PublicOrderController extends Controller {
         [$rows, $total] = $this->priceItems($data['items']);
         $order = DB::transaction(function () use ($data, $rows, $total, $table, $device) {
             $o = Order::create([
-                'code' => 'ORD' . now()->format('ymd') . strtoupper(Str::random(4)),
+                'code' => \App\Support\StoreCode::code() . now()->format('ymd') . strtoupper(Str::random(4)),
                 'dining_table_id' => $table->id, 'customer_name' => $data['customer_name'],
                 'customer_phone' => WhatsApp::normalize($data['customer_phone'] ?? null),
                 'note' => $data['note'] ?? null, 'total' => $total,
