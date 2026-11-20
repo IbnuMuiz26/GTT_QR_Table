@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title', 'Pengaturan')
 @section('content')
-<h1 class="text-xl font-bold mb-3">Pengaturan</h1>
+<h1 class="text-xl font-bold mb-1">Pengaturan</h1>
+<p class="text-sm text-gray-500 mb-3">Kode toko: <b class="font-mono">{{ \App\Support\StoreCode::code() }}</b> (diatur saat instalasi)</p>
 <form method="POST" action="{{ route('admin.pengaturan.update') }}" enctype="multipart/form-data" class="space-y-4 max-w-md" x-data="{ mode: '{{ $mode }}' }">
   @csrf
 

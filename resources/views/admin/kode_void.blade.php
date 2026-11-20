@@ -34,7 +34,7 @@
     <label class="text-xs text-gray-500 block mb-1">Kode Pesanan</label>
     <input name="order_code" type="text" required maxlength="40" autocapitalize="characters"
            oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')"
-           value="{{ old('order_code', request('order_code')) }}" placeholder="ORD..." class="w-full border rounded p-2 font-mono">
+           value="{{ old('order_code', request('order_code')) }}" placeholder="{{ \App\Support\StoreCode::code() }}..." class="w-full border rounded p-2 font-mono">
   </div>
   <div>
     <label class="text-xs text-gray-500 block mb-1">Tanggal berlaku</label>
