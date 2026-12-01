@@ -17,8 +17,6 @@
   <input id="nik" name="nik" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="username"
          oninput="this.value=this.value.replace(/\D/g,'')"
          value="{{ old('nik') }}" placeholder="NIK (8 digit)" class="w-full border rounded p-2" required>
-  <input id="nama" type="text" readonly tabindex="-1" placeholder="Nama (Grade)"
-         class="w-full border rounded p-2 bg-gray-50 text-gray-800">
   <input name="password" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"
          oninput="this.value=this.value.replace(/\D/g,'')"
          placeholder="Password (6 digit angka)" class="w-full border rounded p-2" required>
@@ -26,40 +24,4 @@
   <button class="w-full text-white rounded p-2" style="background:var(--brand-primary)">Masuk</button>
 </form>
 
-<script>
-(function () {
-  const nik = document.getElementById('nik');
-  const nama = document.getElementById('nama');
-  const url = @json(route('login.lookup', [], false));
-  let last = '', ctl = null;
-
-  function reset() { nama.value = ''; nama.classList.remove('text-red-600'); }
-
-  async function lookup() {
-    const v = nik.value.trim();
-    if (v.length !== 8) { last = ''; reset(); return; }
-    if (v === last) return;
-    last = v;
-    if (ctl) ctl.abort();
-    ctl = new AbortController();
-    nama.classList.remove('text-red-600');
-    nama.value = 'Mencari...';
-    try {
-      const r = await fetch(url + '?nik=' + encodeURIComponent(v), { headers: { 'Accept': 'application/json' }, signal: ctl.signal });
-      if (!r.ok) throw new Error('http');
-      const d = await r.json();
-      if (d.found) { nama.value = d.name + ' (Grade ' + d.grade + ')'; }
-      else { nama.value = 'NIK tidak terdaftar'; nama.classList.add('text-red-600'); }
-    } catch (e) {
-      if (e && e.name === 'AbortError') return;
-      last = ''; reset();
-    }
-  }
-
-  nik.addEventListener('input', () => { if (nik.value.length === 8) lookup(); else { last = ''; reset(); } });
-  nik.addEventListener('blur', lookup);
-  nik.addEventListener('change', lookup);
-  if (nik.value.length === 8) lookup();
-})();
-</script>
 @endsection

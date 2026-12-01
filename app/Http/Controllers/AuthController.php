@@ -44,13 +44,6 @@ class AuthController extends Controller {
         if ((int) $user->grade >= 4) session(['shift_prompt' => true]); // popup shift kasir lupa clerek
         return redirect()->route((int) $user->grade >= 5 ? 'admin.tables' : 'staff.orders');
     }
-    public function lookup(Request $r) {
-        $nik = (string) $r->query('nik');
-        if (!preg_match('/^\d{8}$/', $nik)) return response()->json(['found' => false]);
-        $u = \App\Models\User::where('email', $nik)->first();
-        if (!$u) return response()->json(['found' => false]);
-        return response()->json(['found' => true, 'name' => $u->name, 'grade' => (int) $u->grade]);
-    }
     public function logout(Request $r) {
         Auth::logout(); $r->session()->invalidate(); $r->session()->regenerateToken();
         return redirect()->route('login');
