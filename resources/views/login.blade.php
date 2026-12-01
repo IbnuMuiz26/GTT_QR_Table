@@ -45,7 +45,12 @@
     nama.classList.remove('text-red-600');
     nama.value = 'Mencari...';
     try {
-      const r = await fetch(url + '?nik=' + encodeURIComponent(v), { headers: { 'Accept': 'application/json' }, signal: ctl.signal });
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': document.querySelector('input[name=_token]').value },
+        body: new URLSearchParams({ nik: v }),
+        signal: ctl.signal,
+      });
       if (!r.ok) throw new Error('http');
       const d = await r.json();
       if (d.found) { nama.value = d.name + ' (Grade ' + d.grade + ')'; }
