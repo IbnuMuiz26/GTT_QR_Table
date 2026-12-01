@@ -4,7 +4,11 @@ use App\Models\Shift;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 class AuthController extends Controller {
-    public function form() { return view('login'); }
+    public function form() {
+        // Tanda bahwa sesi ini memang memuat halaman login (dipakai lookup() di bawah).
+        session(['login_gate' => time()]);
+        return view('login');
+    }
     public function login(Request $r) {
         $data = $r->validate(
             ['nik' => 'required|digits:8', 'password' => 'required'],
@@ -44,12 +48,22 @@ class AuthController extends Controller {
         if ((int) $user->grade >= 4) session(['shift_prompt' => true]); // popup shift kasir lupa clerek
         return redirect()->route((int) $user->grade >= 5 ? 'admin.tables' : 'staff.orders');
     }
+    /**
+     * Isi otomatis nama+grade saat NIK diketik. Hanya untuk browser yang baru memuat halaman login:
+     * tanpa sesi dari form() (mis. Postman/curl langsung) ditolak 403, tanpa data apa pun.
+     * Dibatasi juga per IP (limiter 'login-lookup'). Frontend tidak berubah: 403/429 membuat kolom nama kosong.
+     */
     public function lookup(Request $r) {
+        $headers = ['Cache-Control' => 'no-store'];
+        $gate = (int) session('login_gate', 0);
+        if ($gate === 0 || time() - $gate > 6 * 3600) {
+            return response()->json(['found' => false], 403, $headers);
+        }
         $nik = (string) $r->query('nik');
-        if (!preg_match('/^\d{8}$/', $nik)) return response()->json(['found' => false]);
+        if (!preg_match('/^\d{8}$/', $nik)) return response()->json(['found' => false], 200, $headers);
         $u = \App\Models\User::where('email', $nik)->first();
-        if (!$u) return response()->json(['found' => false]);
-        return response()->json(['found' => true, 'name' => $u->name, 'grade' => (int) $u->grade]);
+        if (!$u) return response()->json(['found' => false], 200, $headers);
+        return response()->json(['found' => true, 'name' => $u->name, 'grade' => (int) $u->grade], 200, $headers);
     }
     public function logout(Request $r) {
         Auth::logout(); $r->session()->invalidate(); $r->session()->regenerateToken();
