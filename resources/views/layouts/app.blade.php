@@ -556,10 +556,6 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
   setInterval(poll, 6000);
   poll();
 })();
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
-}
 </script>
 @endauth
 
@@ -574,4 +570,10 @@ if ('serviceWorker' in navigator) {
 </main>
 @endguest
 
+{{-- Service worker untuk semua halaman (login, pelanggan, staff) supaya PWA bisa di-install di Android/Windows. --}}
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+</script>
 </body></html>
