@@ -6,7 +6,7 @@ use App\Http\Controllers\WaController;
 Route::get('/', fn () => redirect()->route('login'));
 Route::get('/login', [AuthController::class, 'form'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
-Route::get('/login/nama', [AuthController::class, 'lookup'])->middleware('throttle:30,1')->name('login.lookup');
+Route::get('/login/nama', [AuthController::class, 'lookup'])->middleware('throttle:login-lookup')->name('login.lookup');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/menu-img/{menu}/{slot}', [PublicOrderController::class, 'menuImage'])->whereNumber('slot')->name('menu.image');
