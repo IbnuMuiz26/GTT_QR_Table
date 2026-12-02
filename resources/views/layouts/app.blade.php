@@ -415,7 +415,12 @@ window.__markNotifSeen = function () {
   function render() {
     const el = document.getElementById('signal-indicator');
     if (!el) return;
-    if (!navigator.onLine) { el.innerHTML = bars(0, '#ef4444', '#64748b'); el.title = 'Offline'; return; }
+    if (!navigator.onLine) {
+      // Bar kosong + tanda X merah
+      el.innerHTML = '<span style="position:relative;display:inline-block;width:20px;height:14px">' + bars(0, '#ef4444', '#64748b') +
+        '<svg width="20" height="14" viewBox="0 0 20 14" style="position:absolute;left:0;top:0"><path d="M5 2l10 10M15 2L5 12" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/></svg></span>';
+      el.title = 'Offline'; return;
+    }
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     let n = 4, label = 'Online';
     if (conn && conn.effectiveType) {
@@ -582,18 +587,6 @@ if ('serviceWorker' in navigator) {
 @auth
 (function () {
   if (!('serviceWorker' in navigator)) return;
-  let bar = null;
-  function sync() {
-    if (!navigator.onLine) {
-      if (!bar) {
-        bar = document.createElement('div');
-        bar.textContent = 'Offline - menampilkan salinan tersimpan, data bisa tidak terbaru. Simpan/ubah butuh internet.';
-        bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;font:600 12px system-ui,sans-serif;text-align:center;padding:4px 10px;padding-top:calc(4px + env(safe-area-inset-top,0px))';
-        document.body.appendChild(bar);
-      }
-    } else if (bar) { bar.remove(); bar = null; }
-  }
-  window.addEventListener('online', sync); window.addEventListener('offline', sync); sync();
   // Cegah simpan/ubah saat offline (akan gagal dan data hilang diam-diam)
   document.addEventListener('submit', e => {
     if (!navigator.onLine && (e.target.method || '').toLowerCase() === 'post') { e.preventDefault(); e.stopImmediatePropagation(); alert('Sedang offline. Sambungkan internet dulu untuk menyimpan.'); }
