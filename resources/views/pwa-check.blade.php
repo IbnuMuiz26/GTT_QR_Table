@@ -79,6 +79,21 @@
       row(true, 'Manifest terbaca', 'Content-Type: ' + ct + '\nNama: ' + (mf.name || mf.short_name || '(kosong)') + '\nstart_url: ' + mf.start_url + ' · display: ' + mf.display);
     } catch (e) { row(false, 'Manifest tidak terbaca', String(e && e.message || e)); }
 
+    // Info perangkat + start_url + tipe konten ikon (untuk mencari beda Chrome vs Kiwi)
+    try {
+      const u = navigator.userAgentData, b = u && u.brands ? u.brands.map(x => x.brand + ' ' + x.version).join(', ') : '-';
+      row(null, 'Perangkat', 'UA: ' + navigator.userAgent + '\nBrands: ' + b + '\nMode: ' + (matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'browser'));
+    } catch (e) {}
+    if (mf) {
+      try {
+        const r = await fetch(mf.start_url, { cache: 'no-store', redirect: 'manual' });
+        row(r.type === 'opaqueredirect' ? false : r.ok, 'start_url ' + mf.start_url, r.type === 'opaqueredirect' ? 'Mengalihkan (redirect). Chrome bisa menolak.' : 'HTTP ' + r.status);
+      } catch (e) { row(false, 'start_url gagal dimuat', String(e && e.message || e)); }
+      for (const ic of (mf.icons || [])) {
+        try { const r = await fetch(ic.src, { cache: 'no-store' }); row(/image\/png/.test(r.headers.get('content-type') || ''), 'Tipe ' + ic.src, (r.headers.get('content-type') || '-') + ' · ' + (r.headers.get('content-length') || '?') + ' byte · encoding: ' + (r.headers.get('content-encoding') || '-')); } catch (e) {}
+      }
+    }
+
     // Ikon
     if (mf) {
       const icons = Array.isArray(mf.icons) ? mf.icons : [];
