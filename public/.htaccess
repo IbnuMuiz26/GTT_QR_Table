@@ -23,3 +23,16 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# PWA: manifest dan service worker harus selalu dicek ulang ke server supaya update (ikon, manifest, SW)
+# sampai ke HP setelah deploy dan tidak tertahan di cache browser.
+<IfModule mod_headers.c>
+    <FilesMatch "^(sw\.js|manifest\.json|offline\.html)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+</IfModule>
+<IfModule mod_mime.c>
+    <Files "manifest.json">
+        ForceType application/manifest+json
+    </Files>
+</IfModule>
