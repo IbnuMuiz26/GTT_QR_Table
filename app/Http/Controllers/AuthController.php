@@ -4,7 +4,13 @@ use App\Models\Shift;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 class AuthController extends Controller {
-    public function form() { return view('login'); }
+    public function form() {
+        // Aplikasi terpasang (PWA) selalu dibuka di /login: pengguna yang masih login langsung masuk ke halamannya.
+        if ($u = Auth::user()) {
+            return redirect()->route((int) $u->grade >= 5 ? 'admin.tables' : 'staff.orders');
+        }
+        return view('login');
+    }
     public function login(Request $r) {
         $data = $r->validate(
             ['nik' => 'required|digits:8', 'password' => 'required'],

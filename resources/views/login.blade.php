@@ -26,6 +26,11 @@
   <button class="w-full text-white rounded p-2" style="background:var(--brand-primary)">Masuk</button>
 </form>
 
+{{-- Muncul hanya jika browser menyatakan aplikasi bisa dipasang (Android/Chrome/Edge); disembunyikan setelah terpasang. --}}
+<div class="max-w-sm mx-auto mt-3">
+  <button type="button" data-install-btn style="display:none" class="w-full bg-slate-200 text-slate-800 rounded p-2 text-sm font-semibold">Pasang aplikasi di perangkat ini</button>
+</div>
+
 <script>
 (function () {
   const nik = document.getElementById('nik');

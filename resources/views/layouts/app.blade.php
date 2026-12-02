@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>@yield('title', 'QR Order')</title>
 <link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script src="https://cdn.tailwindcss.com"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 @php
@@ -153,6 +153,7 @@
         <div x-show="settingsOpen" @click.outside="settingsOpen = false" x-cloak
              class="absolute right-0 mt-2 bg-white text-slate-800 rounded-lg shadow-lg p-2 w-40 z-50 space-y-2">
           <button type="button" data-sound-toggle data-short class="w-full bg-slate-200 rounded px-3 py-2 text-sm">Suara: Mati</button>
+          <button type="button" data-install-btn style="display:none" class="w-full bg-slate-800 text-white rounded px-3 py-2 text-sm">Pasang Aplikasi</button>
           <button onclick="location.reload()" class="w-full bg-slate-200 rounded px-3 py-2 text-sm">Refresh</button>
           <form method="POST" action="{{ route('logout') }}">
             @csrf
@@ -575,5 +576,18 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
+
+// Tombol "Pasang Aplikasi": tampil hanya saat browser mengizinkan instalasi (beforeinstallprompt), hilang setelah terpasang.
+(function () {
+  let deferred = null;
+  const show = on => document.querySelectorAll('[data-install-btn]').forEach(b => { b.style.display = on ? '' : 'none'; });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; show(true); });
+  window.addEventListener('appinstalled', () => { deferred = null; show(false); });
+  document.addEventListener('click', async e => {
+    if (!deferred || !e.target.closest('[data-install-btn]')) return;
+    const ev = deferred; deferred = null; show(false);
+    try { ev.prompt(); await ev.userChoice; } catch (err) {}
+  });
+})();
 </script>
 </body></html>
