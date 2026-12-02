@@ -573,6 +573,7 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
 
 {{-- Service worker untuk semua halaman (login, pelanggan, staff) supaya PWA bisa di-install di Android/Windows. --}}
 <script>
+try { if (location.pathname === '/login') sessionStorage.removeItem('gtt_prewarm_ts'); } catch (e) {} // login baru = muat ulang semua menu
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
@@ -597,21 +598,28 @@ if ('serviceWorker' in navigator) {
   document.addEventListener('submit', e => {
     if (!navigator.onLine && (e.target.method || '').toLowerCase() === 'post') { e.preventDefault(); e.stopImmediatePropagation(); alert('Sedang offline. Sambungkan internet dulu untuk menyimpan.'); }
   }, true);
-  // Sekali per sesi: simpan halaman menu di latar belakang supaya bisa dibuka saat offline
-  window.addEventListener('load', () => setTimeout(async () => {
+  // Simpan semua menu yang boleh diakses akun ini (daftar nav sudah mengikuti otorisasi): saat halaman dibuka setelah login, lalu diperbarui tiap 5 menit selama online
+  const EVERY = 5 * 60 * 1000, KEY = 'gtt_prewarm_ts';
+  let busy = false;
+  async function prewarm() {
+    if (busy || !navigator.onLine || document.hidden) return;
     try {
-      if (!navigator.onLine || sessionStorage.getItem('gtt_prewarm')) return;
+      const last = +sessionStorage.getItem(KEY) || 0;
+      if (Date.now() - last < EVERY - 1000) return;
+      busy = true;
       await navigator.serviceWorker.ready;
-      sessionStorage.setItem('gtt_prewarm', '1');
+      sessionStorage.setItem(KEY, String(Date.now()));
       const seen = new Set([location.pathname]);
       for (const a of document.querySelectorAll('nav a[href]')) {
         const u = new URL(a.href, location.href);
         if (u.origin !== location.origin || !/^\/(staff|admin)(\/|$)/.test(u.pathname) || /\/(print|reprint|cetak|poll)(\/|$)|logout/.test(u.pathname) || seen.has(u.pathname)) continue;
         seen.add(u.pathname);
-        try { await fetch(u.pathname + u.search, { headers: { 'X-Prewarm': '1' }, credentials: 'same-origin' }); } catch (e) { return; }
+        try { await fetch(u.pathname + u.search, { headers: { 'X-Prewarm': '1' }, credentials: 'same-origin' }); } catch (e) { break; }
       }
-    } catch (e) {}
-  }, 3000));
+    } catch (e) {} finally { busy = false; }
+  }
+  window.addEventListener('load', () => setTimeout(prewarm, 3000));
+  setInterval(prewarm, EVERY);
 })();
 @endauth
 
