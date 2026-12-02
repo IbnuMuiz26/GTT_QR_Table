@@ -577,6 +577,44 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 
+// Offline: halaman menu yang pernah dibuka tetap bisa dipindah-pindah (salinan tersimpan). Aksi simpan butuh internet.
+@auth
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  let bar = null;
+  function sync() {
+    if (!navigator.onLine) {
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.textContent = 'Offline - menampilkan salinan tersimpan, data bisa tidak terbaru. Simpan/ubah butuh internet.';
+        bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;font:600 12px system-ui,sans-serif;text-align:center;padding:4px 10px;padding-top:calc(4px + env(safe-area-inset-top,0px))';
+        document.body.appendChild(bar);
+      }
+    } else if (bar) { bar.remove(); bar = null; }
+  }
+  window.addEventListener('online', sync); window.addEventListener('offline', sync); sync();
+  // Cegah simpan/ubah saat offline (akan gagal dan data hilang diam-diam)
+  document.addEventListener('submit', e => {
+    if (!navigator.onLine && (e.target.method || '').toLowerCase() === 'post') { e.preventDefault(); e.stopImmediatePropagation(); alert('Sedang offline. Sambungkan internet dulu untuk menyimpan.'); }
+  }, true);
+  // Sekali per sesi: simpan halaman menu di latar belakang supaya bisa dibuka saat offline
+  window.addEventListener('load', () => setTimeout(async () => {
+    try {
+      if (!navigator.onLine || sessionStorage.getItem('gtt_prewarm')) return;
+      await navigator.serviceWorker.ready;
+      sessionStorage.setItem('gtt_prewarm', '1');
+      const seen = new Set([location.pathname]);
+      for (const a of document.querySelectorAll('nav a[href]')) {
+        const u = new URL(a.href, location.href);
+        if (u.origin !== location.origin || !/^\/(staff|admin)(\/|$)/.test(u.pathname) || /\/(print|reprint|cetak|poll)(\/|$)|logout/.test(u.pathname) || seen.has(u.pathname)) continue;
+        seen.add(u.pathname);
+        try { await fetch(u.pathname + u.search, { headers: { 'X-Prewarm': '1' }, credentials: 'same-origin' }); } catch (e) { return; }
+      }
+    } catch (e) {}
+  }, 3000));
+})();
+@endauth
+
 // Tombol "Pasang Aplikasi": tampil hanya saat browser mengizinkan instalasi (beforeinstallprompt), hilang setelah terpasang.
 (function () {
   let deferred = null;
