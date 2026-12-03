@@ -1,15 +1,5 @@
-@extends('layouts.app')
-@section('title', 'Cetak QR')
-@section('head')
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<style>
-  .qr-box{width:100%;aspect-ratio:1/1;max-width:260px;margin:0 auto}
-  .qr-box img{width:100%;height:auto;display:block}
-</style>
-@endsection
-@section('content')
 <div x-data="{
-      ids: @js($tables->pluck('id')->values()),
+      ids: @js($qrTables->pluck('id')->values()),
       sel: [],
       get all(){ return this.sel.length === this.ids.length },
       toggle(id){ this.sel = this.sel.includes(id) ? this.sel.filter(x => x !== id) : [...this.sel, id] },
@@ -18,7 +8,7 @@
     }">
 
   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-    <h1 class="text-xl font-bold">QR Meja</h1>
+    <h2 class="font-semibold">Cetak QR Meja</h2>
     <div class="flex flex-wrap gap-2 text-sm">
       <button type="button" @click="toggleAll()" class="border border-slate-300 bg-white px-3 py-1.5 rounded"
               x-text="all ? 'Batal pilih' : 'Pilih semua'"></button>
@@ -30,7 +20,7 @@
   </div>
 
   <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-  @foreach($tables as $t)
+  @foreach($qrTables as $t)
     <div @click="toggle({{ $t->id }})"
          :class="sel.includes({{ $t->id }}) ? 'ring-2 ring-orange-500' : ''"
          class="relative min-w-0 bg-white rounded-lg p-3 text-center shadow cursor-pointer select-none">
@@ -62,4 +52,3 @@
   }
   document.querySelectorAll('.qr-box').forEach(renderQR);
 </script>
-@endsection

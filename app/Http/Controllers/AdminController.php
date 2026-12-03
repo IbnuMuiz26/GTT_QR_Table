@@ -24,7 +24,6 @@ class AdminController extends Controller {
         try { $table->delete(); } catch (\Throwable $e) { return back()->withErrors(['name' => 'Meja sudah punya pesanan, nonaktifkan saja.']); }
         return back()->with('ok', 'Meja dihapus');
     }
-    public function qr() { return view('admin.qr', ['tables' => DiningTable::where('is_active', true)->orderBy('name')->get()]); }
     public function qrPrint(Request $r) {
         $q = DiningTable::where('is_active', true)->orderBy('name');
         if ($r->filled('ids')) {

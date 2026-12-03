@@ -47,7 +47,7 @@ Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff
 
     // Staff (grade 4) dan Admin (grade 5)
     Route::middleware('grade:4')->group(function () {
-        Route::get('/selesai', [StaffController::class, 'done'])->name('done');
+        Route::get('/selesai', fn () => redirect()->route('staff.histori', ['tab' => 'selesai']))->name('done');
         Route::get('/laporan', [AdminController::class, 'laporan'])->name('laporan');
         Route::get('/laporan/cetak', [AdminController::class, 'laporanCetak'])->name('laporan.print');
         Route::get('/histori', [AdminController::class, 'histori'])->name('histori');
@@ -66,7 +66,7 @@ Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('adm
     Route::post('/meja', [AdminController::class, 'tableStore'])->name('tables.store');
     Route::put('/meja/{table}', [AdminController::class, 'tableUpdate'])->name('tables.update');
     Route::delete('/meja/{table}', [AdminController::class, 'tableDestroy'])->name('tables.destroy');
-    Route::get('/qr', [AdminController::class, 'qr'])->name('qr');
+    Route::get('/qr', fn () => redirect()->route('admin.tables', ['tab' => 'qr']))->name('qr');
     Route::get('/qr/print', [AdminController::class, 'qrPrint'])->name('qr.print');
     Route::get('/menu', [AdminController::class, 'menus'])->name('menus');
     Route::post('/menu', [AdminController::class, 'menuStore'])->name('menus.store');

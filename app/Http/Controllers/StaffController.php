@@ -97,10 +97,6 @@ class StaffController extends Controller {
         }
         return response()->json(['html' => view('staff._search_results', compact('orders', 'q', 'tab'))->render()]);
     }
-    public function done() {
-        $orders = Order::with('items', 'table')->where('status', 'done')->latest('done_at')->paginate(20);
-        return view('staff.done', compact('orders'));
-    }
     public function markDone(Request $r, Order $order) {
         if ($order->status === 'void') {
             return back()->withErrors(['done' => "Pesanan {$order->code} sudah di-void."]);

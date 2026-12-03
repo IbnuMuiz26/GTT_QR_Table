@@ -1,7 +1,20 @@
 @extends('layouts.app')
-@section('title', 'Meja')
+@section('title', 'Meja & QR')
+@section('head')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  .qr-box{width:100%;aspect-ratio:1/1;max-width:260px;margin:0 auto}
+  .qr-box img{width:100%;height:auto;display:block}
+</style>
+@endsection
 @section('content')
-<h1 class="text-xl font-bold mb-3">Meja / QR</h1>
+<div x-data="{ tab: new URLSearchParams(location.search).get('tab') === 'qr' ? 'qr' : 'meja' }">
+  <h1 class="text-xl font-bold mb-2">Meja &amp; QR</h1>
+  <div class="flex gap-2 mb-3">
+    <button type="button" @click="tab='meja'" :class="tab === 'meja' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-gray-700 border-slate-300'" class="border-2 rounded-lg px-3 py-1.5 text-sm font-semibold">Meja <span class="opacity-80">{{ $tables->count() }}</span></button>
+    <button type="button" @click="tab='qr'" :class="tab === 'qr' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-gray-700 border-slate-300'" class="border-2 rounded-lg px-3 py-1.5 text-sm font-semibold">Cetak QR</button>
+  </div>
+  <div x-show="tab === 'meja'">
 <form method="POST" action="{{ route('admin.tables.store') }}" class="flex gap-2 mb-4">@csrf
   <input name="name" placeholder="Nama meja, mis. Meja 4" class="border rounded p-2 flex-1" required>
   <button class="bg-slate-800 text-white px-4 rounded">Tambah</button>
@@ -18,5 +31,10 @@
     <form method="POST" action="{{ route('admin.tables.destroy', $t) }}" onsubmit="return confirm('Hapus?')">@csrf @method('DELETE')<button class="text-red-600 text-sm">Hapus</button></form>
   </div>
 @endforeach
+</div>
+  </div>
+  <div x-show="tab === 'qr'" x-cloak>
+    @include('admin._qr_section', ['qrTables' => $tables->where('is_active', true)->values()])
+  </div>
 </div>
 @endsection
