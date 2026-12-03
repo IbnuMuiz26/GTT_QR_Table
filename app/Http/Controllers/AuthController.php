@@ -13,9 +13,13 @@ class AuthController extends Controller {
     }
     public function login(Request $r) {
         $data = $r->validate(
-            ['nik' => 'required|digits:8', 'password' => 'required'],
-            ['nik.required' => 'NIK wajib diisi', 'nik.digits' => 'NIK harus 8 digit angka']
+            ['kode_toko' => 'required|string|max:12', 'nik' => 'required|digits:8', 'password' => 'required'],
+            ['kode_toko.required' => 'Kode toko wajib diisi', 'nik.required' => 'NIK wajib diisi', 'nik.digits' => 'NIK harus 8 digit angka']
         );
+        // Kode toko harus sama dengan kode toko yang terkunci di server; tanpa itu tidak bisa login.
+        if (strtoupper(trim($data['kode_toko'])) !== \App\Support\StoreCode::code()) {
+            return back()->withErrors(['nik' => 'Kode toko tidak sesuai. Periksa kembali kode toko.'])->onlyInput('nik', 'kode_toko');
+        }
         // NIK disimpan di kolom `email` (kolom login bawaan Laravel)
         $cred = ['email' => $data['nik'], 'password' => $data['password']];
         if (!Auth::attempt($cred, $r->boolean('remember'))) {
@@ -62,6 +66,13 @@ class AuthController extends Controller {
         $u = \App\Models\User::where('email', $nik)->first();
         if (!$u) return response()->json(['found' => false], 200, $headers);
         return response()->json(['found' => true, 'name' => $u->name, 'grade' => (int) $u->grade], 200, $headers);
+    }
+    /** Cek kode toko saat diketik di halaman login (hanya valid/tidak + nama toko). */
+    public function toko(Request $r) {
+        $headers = ['Cache-Control' => 'no-store'];
+        $code = strtoupper(trim((string) $r->input('kode')));
+        $valid = $code !== '' && hash_equals(\App\Support\StoreCode::code(), $code);
+        return response()->json(['valid' => $valid, 'name' => $valid ? trim(\App\Models\Setting::get('restaurant_name', 'Gerobak TITIKTEMU')) : null], 200, $headers);
     }
     public function logout(Request $r) {
         Auth::logout(); $r->session()->invalidate(); $r->session()->regenerateToken();

@@ -8,6 +8,7 @@ Route::get('/login', [AuthController::class, 'form'])->name('login');
 // Diagnostik instalasi aplikasi (PWA): buka dari HP untuk melihat versi server dan alasan kenapa tombol install belum muncul.
 Route::get('/pwa-check', fn () => view('pwa-check', ['commit' => substr((string) getenv('RENDER_GIT_COMMIT'), 0, 7)]))->name('pwa.check');
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login/toko', [AuthController::class, 'toko'])->middleware('throttle:login-lookup')->name('login.toko');
 Route::post('/login/nama', [AuthController::class, 'lookup'])->middleware('throttle:login-lookup')->name('login.lookup');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
