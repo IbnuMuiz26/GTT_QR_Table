@@ -83,6 +83,7 @@ Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('adm
     Route::delete('/karyawan/{karyawan}', [AdminController::class, 'karyawanDestroy'])->name('karyawan.destroy');
     Route::get('/pengaturan', [AdminController::class, 'pengaturanForm'])->name('pengaturan');
     Route::post('/pengaturan', [AdminController::class, 'pengaturanUpdate'])->name('pengaturan.update');
+    Route::post('/pengaturan/kode-toko', [AdminController::class, 'storeCodeUpdate'])->name('pengaturan.storecode');
     Route::get('/wa', [WaController::class, 'form'])->name('wa');
     Route::post('/wa', [WaController::class, 'update'])->name('wa.update');
     Route::post('/wa/test', [WaController::class, 'test'])->name('wa.test');

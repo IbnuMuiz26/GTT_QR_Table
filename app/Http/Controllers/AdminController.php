@@ -312,6 +312,18 @@ class AdminController extends Controller {
             'sound_file' => Setting::get('order_sound_file', ''),
         ]);
     }
+    /** Ganti kode toko dari admin. Pesanan/shift lama tetap membawa kode lamanya. */
+    public function storeCodeUpdate(Request $r) {
+        $r->validate(['store_code' => 'required|string|max:12']);
+        try {
+            $new = \App\Support\StoreCode::normalize($r->input('store_code'));
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['store_code' => $e->getMessage()]);
+        }
+        if ($new === \App\Support\StoreCode::code()) return back()->with('ok', 'Kode toko tidak berubah.');
+        \App\Support\StoreCode::set($new);
+        return back()->with('ok', "Kode toko diganti ke {$new}. Atur ulang kode ini di tiap perangkat lewat tombol pengaturan di halaman login.");
+    }
     public function pengaturanUpdate(Request $r) {
         $d = $r->validate([
             'restaurant_name' => 'nullable|string|max:100',
