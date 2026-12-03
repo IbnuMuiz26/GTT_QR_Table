@@ -417,8 +417,8 @@ window.__markNotifSeen = function () {
     if (!el) return;
     if (!navigator.onLine) {
       // Bar kosong + tanda X merah
-      el.innerHTML = '<span style="position:relative;display:inline-block;width:20px;height:14px">' + bars(0, '#ef4444', '#64748b') +
-        '<svg width="20" height="14" viewBox="0 0 20 14" style="position:absolute;left:0;top:0"><path d="M5 2l10 10M15 2L5 12" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/></svg></span>';
+      el.innerHTML = '<span style="position:relative;display:inline-block;width:20px;height:14px">' + bars(0, '#64748b', '#64748b') +
+        '<svg width="20" height="14" viewBox="0 0 20 14" style="position:absolute;left:0;top:0"><path d="M0.4 9.4L2.6 13.6M2.6 9.4L0.4 13.6" stroke="#ef4444" stroke-width="1.3" stroke-linecap="round"/></svg></span>';
       el.title = 'Offline'; return;
     }
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
