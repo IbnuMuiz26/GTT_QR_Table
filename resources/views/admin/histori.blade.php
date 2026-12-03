@@ -10,7 +10,7 @@
   $initTab = ['selesai' => 'done', 'proses' => 'proses', 'belum' => 'unpaid', 'void' => 'void', 'semua' => 'all'][request('tab')] ?? 'done';
   $badge = ['done' => ['Selesai', 'bg-green-100 text-green-700'], 'proses' => ['Diproses', 'bg-blue-100 text-blue-700'], 'unpaid' => ['Belum bayar', 'bg-yellow-100 text-yellow-800'], 'void' => ['Void', 'bg-gray-200 text-gray-700']];
   $range = fn ($a, $b) => route('staff.histori', ['start' => $a->format('Y-m-d'), 'end' => $b->format('Y-m-d'), 'tab' => request('tab')]);
-  $isToday = $start->isToday() && $end->isToday();
+  $presets = ['Hari ini' => [now(), now()], 'Kemarin' => [now()->subDay(), now()->subDay()], '7 hari' => [now()->subDays(6), now()], '30 hari' => [now()->subDays(29), now()]];
 @endphp
 
 <div x-data='{ tab: @json($initTab), counts: @json($counts) }'>
@@ -20,9 +20,10 @@
   <form method="GET" class="bg-white rounded-xl shadow-sm p-3 mb-3">
     <input type="hidden" name="tab" :value="tab">
     <div class="flex flex-wrap gap-2 mb-3">
-      <a href="{{ $range(now(), now()) }}" class="rounded-full px-3 py-1 text-xs font-semibold border {{ $isToday ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-gray-600 border-slate-300' }}">Hari ini</a>
-      <a href="{{ $range(now()->subDay(), now()->subDay()) }}" class="rounded-full px-3 py-1 text-xs font-semibold border bg-white text-gray-600 border-slate-300">Kemarin</a>
-      <a href="{{ $range(now()->subDays(6), now()) }}" class="rounded-full px-3 py-1 text-xs font-semibold border bg-white text-gray-600 border-slate-300">7 hari</a>
+      @foreach($presets as $label => [$from, $to])
+        @php $active = $start->isSameDay($from) && $end->isSameDay($to); @endphp
+        <a href="{{ $range($from, $to) }}" class="rounded-full px-3 py-1 text-xs font-semibold border {{ $active ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-gray-600 border-slate-300' }}">{{ $label }}</a>
+      @endforeach
     </div>
     <div class="flex items-end gap-2">
       <label class="flex-1 min-w-0 text-xs text-gray-500">Dari
