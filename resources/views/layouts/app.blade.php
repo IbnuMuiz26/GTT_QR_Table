@@ -70,7 +70,7 @@
     ['key'=>'laporan','icon'=>'laporan','label'=>'Laporan','routeName'=>'staff.laporan','url'=>route('staff.laporan'),'min'=>4],
     ['key'=>'reprint','icon'=>'print','label'=>'Reprint','action'=>'reprint'],
     ['key'=>'clerek','icon'=>'clerek','label'=>'Clerek','action'=>'clerek'],
-    ['key'=>'histori','icon'=>'histori','label'=>'Riwayat','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
+    ['key'=>'histori','icon'=>'histori','label'=>'Pesanan Selesai','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
     ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
     ['key'=>'karyawan','icon'=>'karyawan','label'=>'Karyawan','routeName'=>'admin.karyawan','url'=>route('admin.karyawan'),'min'=>5],
     ['key'=>'pengaturan','icon'=>'gear','label'=>'Pengaturan','routeName'=>'admin.pengaturan','url'=>route('admin.pengaturan'),'min'=>5],

@@ -246,7 +246,7 @@ class AdminController extends Controller {
         $start = $r->input('start') ? Carbon::createFromFormat('Y-m-d', $r->input('start'))->startOfDay() : now()->startOfDay();
         $end = $r->input('end') ? Carbon::createFromFormat('Y-m-d', $r->input('end'))->endOfDay() : $start->copy()->endOfDay();
         if ($end->lt($start)) { [$start, $end] = [$end->copy()->startOfDay(), $start->copy()->endOfDay()]; }
-        $orders = Order::with('table', 'voider', 'voidAuthorizer')->whereBetween('created_at', [$start, $end])->latest()->get();
+        $orders = Order::with('table', 'items', 'voider', 'voidAuthorizer')->whereBetween('created_at', [$start, $end])->latest()->get();
         return view('admin.histori', compact('orders', 'start', 'end'));
     }
 
