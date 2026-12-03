@@ -15,8 +15,6 @@
     </div>
   </div>
   <input type="hidden" id="kode_toko" name="kode_toko" value="{{ old('kode_toko') }}">
-  <div id="toko-banner" class="hidden rounded border border-yellow-300 bg-yellow-50 text-yellow-800 text-xs p-2">Perangkat ini belum diatur. Minta admin mengatur kode toko lewat tombol &#9881; di pojok kanan atas.</div>
-  <div id="toko-line" class="hidden text-xs text-gray-500">Toko <span id="toko-code" class="font-mono font-semibold text-gray-700"></span></div>
   <input id="nik" name="nik" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="username"
          oninput="this.value=this.value.replace(/\D/g,'')"
          value="{{ old('nik') }}" placeholder="NIK (8 digit)" class="w-full border rounded p-2" required>
@@ -54,7 +52,6 @@
 <script>
 (function () {
   const kode = document.getElementById('kode_toko'), btn = document.getElementById('btn-masuk');
-  const banner = document.getElementById('toko-banner'), line = document.getElementById('toko-line');
   const modal = document.getElementById('toko-modal'), inp = document.getElementById('toko-input'), msg = document.getElementById('toko-msg'), save = document.getElementById('toko-save');
   const tokoUrl = @json(route('login.toko', [], false)), LS = 'gtt_store_code';
   const token = () => document.querySelector('input[name=_token]').value;
@@ -64,9 +61,6 @@
   function apply(code) {
     kode.value = code || '';
     btn.disabled = !code;
-    banner.classList.toggle('hidden', !!code);
-    line.classList.toggle('hidden', !code);
-    document.getElementById('toko-code').textContent = code || '';
   }
   function say(t, cls) { msg.textContent = t; msg.className = 'text-xs mt-1 min-h-[1rem] ' + (cls || 'text-gray-500'); }
   async function cek(v) {
