@@ -36,6 +36,7 @@ Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff
     Route::post('/orders/{order}/void', [StaffController::class, 'voidOrder'])->name('void');
     Route::get('/reprint', [StaffController::class, 'reprint'])->name('reprint');
     Route::get('/print/{order}', [StaffController::class, 'print'])->name('print');
+    Route::get('/print/{order}/teks', [StaffController::class, 'printText'])->name('print.text');
     Route::get('/kalkulator', fn () => view('staff.kalkulator'))->name('kalkulator');
     Route::post('/notifikasi', [NotificationController::class, 'store'])->name('notifikasi.store');
     Route::delete('/notifikasi/{notif}', [NotificationController::class, 'destroy'])->name('notifikasi.destroy');

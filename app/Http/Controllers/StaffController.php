@@ -72,7 +72,16 @@ class StaffController extends Controller {
             'latest' => (int) ($agg->latest ? \Illuminate\Support\Carbon::parse($agg->latest)->timestamp : 0),
             'pending' => (int) $agg->pending,
             'unpaid' => (int) $agg->unpaid,
+            'now' => now()->timestamp,
         ];
+        // Print otomatis: perangkat kasir mengirim `since` (detik) dan mencetak pesanan lunas sejak itu.
+        // >= (bukan >) supaya pesanan di detik yang sama tidak terlewat; perangkat membuang id yang sudah dicetak.
+        if ($r->filled('since')) {
+            $since = Carbon::createFromTimestamp(max(0, (int) $r->query('since')));
+            $data['new'] = Order::where('payment_status', 'paid')->where('paid_at', '>=', $since)
+                ->oldest('paid_at')->limit(10)->get(['id', 'paid_at'])
+                ->map(fn ($o) => ['id' => $o->id, 'ts' => $o->paid_at->timestamp])->all();
+        }
         if ($r->boolean('html')) {
             $orders = Order::with('items', 'table')->queue()->oldest('paid_at')->get();
             $data['html'] = view('staff._orders_list', compact('orders'))->render();
@@ -210,6 +219,11 @@ class StaffController extends Controller {
     public function print(Order $order) {
         $order->load('items', 'table', 'cashier');
         return view('staff.print', compact('order'));
+    }
+    /** Struk teks polos untuk RawBT (Android). w = lebar karakter: 32 (kertas 58mm) atau 48 (80mm). */
+    public function printText(Request $r, Order $order) {
+        $w = (int) $r->query('w') === 48 ? 48 : 32;
+        return response(implode("\n", \App\Services\WhatsApp::receiptLines($order, $w)) . "\n\n\n", 200, ['Content-Type' => 'text/plain; charset=utf-8']);
     }
 
     public function shift(Request $r) {
