@@ -14,16 +14,9 @@
       @if(!empty($restoParts[1]))<div>{{ $restoParts[1] }}</div>@endif
     </div>
   </div>
-  <div id="toko-ok" class="hidden items-center justify-between gap-2 rounded border border-green-200 bg-green-50 text-green-800 text-sm p-2">
-    <span class="min-w-0 truncate">✓ <b id="toko-name"></b> · <span id="toko-code" class="font-mono"></span></span>
-    <button type="button" id="toko-change" class="underline text-xs shrink-0">Ganti</button>
-  </div>
-  <div id="toko-edit">
-    <input id="kode_toko" name="kode_toko" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"
-           oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"
-           value="{{ old('kode_toko') }}" placeholder="Kode toko (mis. GTT)" class="w-full border rounded p-2 font-mono tracking-widest" required>
-    <p id="toko-msg" class="text-xs mt-1 text-gray-500">Masukkan kode toko dulu untuk bisa masuk.</p>
-  </div>
+  <input type="hidden" id="kode_toko" name="kode_toko" value="{{ old('kode_toko') }}">
+  <div id="toko-banner" class="hidden rounded border border-yellow-300 bg-yellow-50 text-yellow-800 text-xs p-2">Perangkat ini belum diatur. Minta admin mengatur kode toko lewat tombol &#9881; di pojok kanan atas.</div>
+  <div id="toko-line" class="hidden text-xs text-gray-500">Toko <span id="toko-code" class="font-mono font-semibold text-gray-700"></span></div>
   <input id="nik" name="nik" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="username"
          oninput="this.value=this.value.replace(/\D/g,'')"
          value="{{ old('nik') }}" placeholder="NIK (8 digit)" class="w-full border rounded p-2" required>
@@ -36,6 +29,23 @@
   <button id="btn-masuk" disabled class="w-full text-white rounded p-2 disabled:opacity-40 disabled:cursor-not-allowed" style="background:var(--brand-primary)">Masuk</button>
 </form>
 
+<button type="button" id="toko-gear" aria-label="Pengaturan perangkat" class="fixed top-3 right-3 z-30 w-10 h-10 rounded-full bg-white shadow flex items-center justify-center text-gray-600 text-xl">&#9881;</button>
+<div id="toko-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative">
+    <button type="button" id="toko-close" class="absolute top-3 right-3 text-gray-400 text-2xl leading-none" aria-label="Tutup">&times;</button>
+    <h2 class="font-bold text-lg mb-1">Pengaturan perangkat</h2>
+    <p class="text-xs text-gray-500 mb-3">Khusus admin. Atur kode toko sekali untuk perangkat ini.</p>
+    <input id="toko-input" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"
+           oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"
+           placeholder="Kode toko (mis. GTT)" class="w-full border rounded p-2 font-mono tracking-widest">
+    <p id="toko-msg" class="text-xs mt-1 text-gray-500 min-h-[1rem]"></p>
+    <div class="grid grid-cols-2 gap-2 mt-4">
+      <button type="button" id="toko-reset" class="border rounded-lg py-2.5 font-semibold text-sm">Hapus</button>
+      <button type="button" id="toko-save" disabled class="bg-slate-800 text-white rounded-lg py-2.5 font-semibold text-sm disabled:opacity-40 disabled:cursor-not-allowed">Simpan</button>
+    </div>
+  </div>
+</div>
+
 {{-- Muncul hanya jika browser menyatakan aplikasi bisa dipasang (Android/Chrome/Edge); disembunyikan setelah terpasang. --}}
 <div class="max-w-sm mx-auto mt-3">
   <button type="button" data-install-btn style="display:none" class="w-full bg-slate-200 text-slate-800 rounded p-2 text-sm font-semibold">Pasang aplikasi di perangkat ini</button>
@@ -43,42 +53,51 @@
 
 <script>
 (function () {
-  const kode = document.getElementById('kode_toko'), msg = document.getElementById('toko-msg');
-  const okBox = document.getElementById('toko-ok'), editBox = document.getElementById('toko-edit'), btn = document.getElementById('btn-masuk');
+  const kode = document.getElementById('kode_toko'), btn = document.getElementById('btn-masuk');
+  const banner = document.getElementById('toko-banner'), line = document.getElementById('toko-line');
+  const modal = document.getElementById('toko-modal'), inp = document.getElementById('toko-input'), msg = document.getElementById('toko-msg'), save = document.getElementById('toko-save');
   const tokoUrl = @json(route('login.toko', [], false)), LS = 'gtt_store_code';
   const token = () => document.querySelector('input[name=_token]').value;
-  let tctl = null;
-  const store = (v) => { try { v === null ? localStorage.removeItem(LS) : localStorage.setItem(LS, v); } catch (e) {} };
+  const store = (v) => { try { v ? localStorage.setItem(LS, v) : localStorage.removeItem(LS); } catch (e) {} };
   const saved = () => { try { return localStorage.getItem(LS) || ''; } catch (e) { return ''; } };
-  function setOk(ok, name) {
-    btn.disabled = !ok;
-    okBox.classList.toggle('hidden', !ok); okBox.classList.toggle('flex', ok);
-    editBox.classList.toggle('hidden', ok);
-    if (ok) { document.getElementById('toko-name').textContent = name; document.getElementById('toko-code').textContent = kode.value; }
+  let tctl = null;
+  function apply(code) {
+    kode.value = code || '';
+    btn.disabled = !code;
+    banner.classList.toggle('hidden', !!code);
+    line.classList.toggle('hidden', !code);
+    document.getElementById('toko-code').textContent = code || '';
   }
-  async function cekToko(auto) {
-    const v = kode.value.trim();
-    btn.disabled = true;
-    if (v.length < 2) { msg.textContent = 'Masukkan kode toko dulu untuk bisa masuk.'; msg.className = 'text-xs mt-1 text-gray-500'; return; }
+  function say(t, cls) { msg.textContent = t; msg.className = 'text-xs mt-1 min-h-[1rem] ' + (cls || 'text-gray-500'); }
+  async function cek(v) {
     if (tctl) tctl.abort(); tctl = new AbortController();
-    msg.textContent = 'Memeriksa...'; msg.className = 'text-xs mt-1 text-gray-500';
-    try {
-      const r = await fetch(tokoUrl, { method: 'POST', signal: tctl.signal,
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': token() },
-        body: new URLSearchParams({ kode: v }) });
-      if (!r.ok) throw new Error('http');
-      const d = await r.json();
-      if (d.valid) { store(v); setOk(true, d.name); setTimeout(() => document.getElementById('nik').focus(), 50); }
-      else { if (auto) store(null); msg.textContent = 'Kode toko tidak dikenal.'; msg.className = 'text-xs mt-1 text-red-600'; }
-    } catch (e) {
-      if (e && e.name === 'AbortError') return;
-      msg.textContent = 'Tidak bisa memeriksa kode toko. Cek koneksi.'; msg.className = 'text-xs mt-1 text-red-600';
-    }
+    const r = await fetch(tokoUrl, { method: 'POST', signal: tctl.signal,
+      headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': token() },
+      body: new URLSearchParams({ kode: v }) });
+    if (!r.ok) throw new Error('http');
+    return r.json();
   }
-  kode.addEventListener('input', () => { btn.disabled = true; if (kode.value.length >= 2) { clearTimeout(kode._t); kode._t = setTimeout(() => cekToko(false), 400); } else cekToko(false); });
-  document.getElementById('toko-change').addEventListener('click', () => { setOk(false); kode.value = ''; store(null); kode.focus(); msg.textContent = 'Masukkan kode toko dulu untuk bisa masuk.'; });
-  if (!kode.value && saved()) kode.value = saved();
-  if (kode.value) cekToko(true);
+  function openModal() { inp.value = kode.value; save.disabled = true; say(kode.value ? 'Kode saat ini: ' + kode.value : 'Masukkan kode toko.'); modal.classList.remove('hidden'); modal.classList.add('flex'); setTimeout(() => inp.focus(), 50); }
+  function closeModal() { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+  document.getElementById('toko-gear').addEventListener('click', openModal);
+  document.getElementById('toko-close').addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+  inp.addEventListener('input', () => {
+    save.disabled = true; clearTimeout(inp._t);
+    if (inp.value.length < 2) { say('Masukkan kode toko.'); return; }
+    say('Memeriksa...');
+    inp._t = setTimeout(async () => {
+      try { const d = await cek(inp.value); if (d.valid) { say('✓ ' + d.name, 'text-green-700'); save.disabled = false; } else say('Kode toko tidak dikenal.', 'text-red-600'); }
+      catch (e) { if (!(e && e.name === 'AbortError')) say('Tidak bisa memeriksa. Cek koneksi.', 'text-red-600'); }
+    }, 400);
+  });
+  save.addEventListener('click', () => { store(inp.value); apply(inp.value); closeModal(); setTimeout(() => document.getElementById('nik').focus(), 50); });
+  document.getElementById('toko-reset').addEventListener('click', () => { store(''); apply(''); inp.value = ''; save.disabled = true; say('Kode toko dihapus dari perangkat ini.'); });
+  // Muat kode tersimpan dan pastikan masih berlaku; kalau tidak, perangkat dianggap belum diatur.
+  const start = kode.value || saved();
+  apply(start);
+  if (start) cek(start).then((d) => { if (!d.valid) { store(''); apply(''); } }).catch(() => {});
 
   const nik = document.getElementById('nik');
   const nama = document.getElementById('nama');
