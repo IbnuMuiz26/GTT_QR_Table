@@ -1,11 +1,11 @@
 # Deploy ke cPanel (gttcafe.my.id)
 
-Aplikasi ini Laravel 13 (PHP 8.3+). Panduan memakai MySQL dan folder aplikasi di luar `public_html`.
+Aplikasi ini Laravel 13 (PHP 8.3+). Panduan memakai PostgreSQL (atau MySQL dengan DB_CONNECTION=mysql) dan folder aplikasi di luar `public_html`.
 
 ## 1. Siapkan di cPanel
 1. **MultiPHP Manager**: pilih domain `gttcafe.my.id`, set PHP ke **8.5** (atau 8.3/8.4), simpan.
-2. **Select PHP Version > Extensions**: aktifkan `pdo_mysql, mbstring, openssl, tokenizer, xml, ctype, json, bcmath, fileinfo, gd, zip, intl, curl`.
-3. **MySQL Database Wizard**: buat database dan user, beri **ALL PRIVILEGES**. Catat nama lengkapnya (berawalan nama akun cPanel, mis. `akun_gtt`).
+2. **Select PHP Version > Extensions**: aktifkan `pdo_pgsql, mbstring, openssl, tokenizer, xml, ctype, json, bcmath, fileinfo, gd, zip, intl, curl`.
+3. **PostgreSQL Databases**: buat database dan user, beri **ALL PRIVILEGES**. Catat nama lengkapnya (berawalan nama akun cPanel, mis. `akun_gtt`).
 4. **SSL/TLS Status**: jalankan AutoSSL agar `https://gttcafe.my.id` aktif (wajib untuk QRIS dan aplikasi terpasang).
 
 ## 2. Ambil kode dan jalankan skrip

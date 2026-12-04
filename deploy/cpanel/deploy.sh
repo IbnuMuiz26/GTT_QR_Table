@@ -34,11 +34,11 @@ fi
 say "PHP: $("$PHP_BIN" -r 'echo PHP_VERSION;') ($PHP_BIN)"
 
 missing=""
-for ext in pdo_mysql mbstring openssl tokenizer xml ctype json bcmath fileinfo gd zip intl curl; do
+for ext in mbstring openssl tokenizer xml ctype json bcmath fileinfo gd zip intl curl; do
   "$PHP_BIN" -m | grep -qix "$ext" || missing="$missing $ext"
 done
 [ -z "$missing" ] || echo "PERINGATAN: ekstensi PHP belum aktif:$missing (aktifkan di cPanel > Select PHP Version > Extensions)"
-for must in openssl pdo_mysql mbstring; do
+for must in openssl mbstring; do
   "$PHP_BIN" -m | grep -qix "$must" || die "Ekstensi PHP wajib '$must' belum aktif untuk $PHP_BIN. Aktifkan di cPanel > Select PHP Version (pilih PHP 8.5) > Extensions, simpan, lalu jalankan ulang."
 done
 # Pengaturan PHP CLI untuk Composer: unduhan butuh allow_url_fopen, dan memori tidak dibatasi
@@ -49,6 +49,11 @@ if [ "$NONINTERACTIVE" = 1 ]; then
   say "Membaca $DEPLOY_ENV"
   set -a; . "$DEPLOY_ENV"; set +a
 fi
+# Jenis database: pgsql (default) atau mysql. Bisa diatur lewat DB_CONNECTION di gtt_deploy.env
+DB_CONN="${DB_CONNECTION:-$( [ -f .env ] && grep -m1 '^DB_CONNECTION=' .env | cut -d= -f2- | tr -d '"' )}"
+DB_CONN="${DB_CONN:-pgsql}"
+case "$DB_CONN" in pgsql) DB_EXT=pdo_pgsql; DB_DEFPORT=5432;; mysql) DB_EXT=pdo_mysql; DB_DEFPORT=3306;; *) die "DB_CONNECTION harus pgsql atau mysql (sekarang: $DB_CONN)";; esac
+"$PHP_BIN" -m | grep -qix "$DB_EXT" || die "Ekstensi PHP wajib '$DB_EXT' belum aktif untuk $PHP_BIN. Aktifkan di cPanel > Select PHP Version (pilih PHP 8.5) > Extensions, simpan, lalu jalankan ulang."
 [ "$PULL" = 1 ] && { say "git pull"; git pull --ff-only; }
 
 # 2. Composer
@@ -94,6 +99,10 @@ if [ ! -f .env ]; then
     read -rp "Midtrans produksi? [y/N]: " mp; [ "${mp:-n}" = "y" ] && set_env MIDTRANS_IS_PRODUCTION true || true
   fi
   chmod 600 .env
+fi
+if [ "$NONINTERACTIVE" = 1 ] && [ -n "${DB_DATABASE:-}" ]; then # selalu terapkan pengaturan DB dari gtt_deploy.env (ganti password cukup edit berkas itu)
+  set_env DB_CONNECTION "$DB_CONN"; set_env DB_HOST "${DB_HOST:-localhost}"; set_env DB_PORT "${DB_PORT:-$DB_DEFPORT}"
+  set_env DB_DATABASE "$DB_DATABASE"; [ -z "${DB_USERNAME:-}" ] || set_env DB_USERNAME "$DB_USERNAME"; [ -z "${DB_PASSWORD:-}" ] || set_env DB_PASSWORD "$DB_PASSWORD"
 fi
 grep -q '^APP_KEY=.\+' .env || { say "Membuat APP_KEY"; "$PHP_BIN" artisan key:generate --force; }
 
