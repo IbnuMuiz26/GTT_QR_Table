@@ -71,6 +71,9 @@ chmod -R ug+rwX storage bootstrap/cache
 say "Migrasi database"
 "$PHP_BIN" artisan migrate --force
 
+say "Akun Admin pertama"
+"$PHP_BIN" artisan admin:create --if-none
+
 say "Tautan storage"
 [ -d public/storage ] && [ ! -L public/storage ] && rm -rf public/storage
 "$PHP_BIN" artisan storage:link --force || true

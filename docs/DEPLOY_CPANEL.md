@@ -17,7 +17,7 @@ cd gtt_app
 git checkout main
 bash deploy/cpanel/deploy.sh
 ```
-Skrip menanyakan URL, nama/user/password database, dan kunci Midtrans, lalu menginstal dependensi, membuat `.env` dan `APP_KEY`, menjalankan migrasi, dan menyiapkan cache.
+Skrip menanyakan URL, nama/user/password database, dan kunci Midtrans, lalu menginstal dependensi, membuat `.env` dan `APP_KEY`, menjalankan migrasi, meminta NIK, nama, dan password **Admin pertama**, lalu menyiapkan cache.
 
 ## 3. Arahkan domain ke folder `public`
 **Cara A (disarankan):** cPanel > **Domains** > *Manage* pada `gttcafe.my.id` > ubah **Document Root** menjadi `gtt_app/public`.
@@ -35,7 +35,7 @@ Cek: buka `https://gttcafe.my.id/up` (harus tampil OK) lalu `https://gttcafe.my.
 - **Midtrans**: ubah URL notifikasi pembayaran ke `https://gttcafe.my.id/midtrans/notification`.
 - **Fonnte/WhatsApp**: token disimpan per toko di menu *Atur WA*; isi ulang di database baru.
 - **Perangkat toko**: buka domain baru, atur kode toko (**GTT1**) di halaman login, lalu pasang ulang aplikasi (PWA).
-- **Data lama**: database baru mulai kosong (akun awal dibuat oleh migrasi/seeder aplikasi). Menu, meja, dan akun perlu dibuat ulang, atau minta saya buatkan ekspor/impor data.
+- **Data lama**: database baru mulai kosong; hanya toko GTT1 dan Admin pertama yang ada. Menu, meja, dan akun karyawan perlu dibuat ulang, atau minta saya buatkan ekspor/impor data. Jangan menjalankan `db:seed`: seeder hanya data contoh dengan password lemah (123456).
 
 ## 5. Update berikutnya
 ```bash
