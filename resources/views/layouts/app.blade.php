@@ -71,6 +71,7 @@
     ['key'=>'reprint','icon'=>'print','label'=>'Reprint','action'=>'reprint'],
     ['key'=>'clerek','icon'=>'clerek','label'=>'Clerek','action'=>'clerek'],
     ['key'=>'histori','icon'=>'histori','label'=>'Pesanan Selesai','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
+    ['key'=>'setelan','icon'=>'gear','label'=>$grade >= 4 ? 'Setelan Perangkat' : 'Pengaturan','action'=>'setelan'],
     ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
     ['key'=>'toko','icon'=>'meja','label'=>'Toko','routeName'=>'admin.toko','url'=>route('admin.toko'),'min'=>5,'owner'=>true],
     ['key'=>'karyawan','icon'=>'karyawan','label'=>'Karyawan','routeName'=>'admin.karyawan','url'=>route('admin.karyawan'),'min'=>4],
@@ -90,7 +91,7 @@
 @endphp
 <div x-data="{
       staleOpen: {{ $staleShift ? 'true' : 'false' }},
-      settingsOpen:false, drawerOpen:false, reprintOpen:false, notifOpen:false, notifPanelOpen:false, hasUnread:false,
+      settingsOpen:false, setelanOpen:false, drawerOpen:false, reprintOpen:false, notifOpen:false, notifPanelOpen:false, hasUnread:false,
       kalkulatorOpen:false, clerekOpen:false, clerekStep2Open:false, clerekNik:'', clerekPassword:''
     }"
      x-init="hasUnread = window.__checkUnread ? window.__checkUnread() : false"
@@ -196,6 +197,50 @@
         <input name="code" placeholder="Ketik kode pesanan" class="flex-1 border rounded p-2 font-mono uppercase min-w-0" autocomplete="off" required>
         <button class="bg-slate-800 text-white px-4 rounded shrink-0">Print</button>
       </form>
+    </div>
+  </div>
+
+  <div x-show="setelanOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800 max-h-[90vh] overflow-y-auto" @click.outside="setelanOpen=false">
+      <button @click="setelanOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
+      <h2 class="font-bold mb-3">Pengaturan</h2>
+      <div class="space-y-2">
+        <button type="button" data-autoprint-toggle class="w-full bg-slate-200 rounded px-3 py-2.5 text-sm text-left">Print otomatis pesanan baru: Mati</button>
+        <button type="button" data-sound-toggle class="w-full bg-slate-200 rounded px-3 py-2.5 text-sm text-left">Suara pesanan: Mati</button>
+      </div>
+
+      <h3 class="font-semibold text-sm mt-4 mb-2">Perangkat kasir</h3>
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <button type="button" data-device-btn="windows" class="rounded px-3 py-2 text-sm bg-slate-200">Windows</button>
+        <button type="button" data-device-btn="android" class="rounded px-3 py-2 text-sm bg-slate-200">Android</button>
+      </div>
+      <div data-device-panel="windows" class="text-xs text-gray-600 space-y-1" style="display:none">
+        <p class="font-semibold text-gray-700">Cetak otomatis tanpa dialog (Chrome/Edge)</p>
+        <ol class="list-decimal pl-4 space-y-0.5">
+          <li>Klik kanan shortcut Chrome, pilih Properties.</li>
+          <li>Di kolom Target, tambahkan di paling akhir: <span class="font-mono">--kiosk-printing</span></li>
+          <li>Jadikan printer struk sebagai printer bawaan Windows.</li>
+          <li>Buka kasir dari shortcut itu, lalu aktifkan Print otomatis.</li>
+        </ol>
+        <p>Tanpa opsi tersebut, dialog print tetap muncul tiap ada pesanan.</p>
+      </div>
+      <div data-device-panel="android" class="text-xs text-gray-600 space-y-2" style="display:none">
+        <p class="font-semibold text-gray-700">Cetak lewat aplikasi RawBT</p>
+        <ol class="list-decimal pl-4 space-y-0.5">
+          <li>Pasang RawBT dari Play Store, lalu sambungkan printer Bluetooth/USB di aplikasinya.</li>
+          <li>Pilih lebar kertas di bawah ini.</li>
+          <li>Aktifkan Print otomatis. Saat ada pesanan baru, muncul tombol <b>Cetak</b>; ketuk sekali untuk mencetak.</li>
+        </ol>
+        <label class="block">Lebar kertas
+          <select data-paper-select class="w-full border rounded p-2 mt-1 text-sm text-gray-800">
+            <option value="32">58 mm</option>
+            <option value="48">80 mm</option>
+          </select>
+        </label>
+        <p>Android tidak mengizinkan web mencetak tanpa ketukan, jadi perlu satu ketukan per pesanan baru.</p>
+      </div>
+
+      <p class="text-xs text-gray-500 mt-3">Pengaturan ini hanya berlaku di perangkat ini. Print otomatis jalan selama halaman kasir terbuka.</p>
     </div>
   </div>
 
@@ -359,6 +404,7 @@ window.__markNotifSeen = function () {
     if (item.action === 'notif') return 'x-on:click="notifOpen=true"';
     if (item.action === 'kalkulator') return 'x-on:click="kalkulatorOpen=true"';
     if (item.action === 'clerek') return 'x-on:click="clerekOpen=true"';
+    if (item.action === 'setelan') return 'x-on:click="setelanOpen=true"';
     return '';
   }
   function actionAttrDrawer(item) {
@@ -366,6 +412,7 @@ window.__markNotifSeen = function () {
     if (item.action === 'notif') return 'x-on:click="drawerOpen=false; notifOpen=true"';
     if (item.action === 'kalkulator') return 'x-on:click="drawerOpen=false; kalkulatorOpen=true"';
     if (item.action === 'clerek') return 'x-on:click="drawerOpen=false; clerekOpen=true"';
+    if (item.action === 'setelan') return 'x-on:click="drawerOpen=false; setelanOpen=true"';
     return '';
   }
 
@@ -462,6 +509,10 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
 (function () {
   const CFG = window.__orderSound || {};
   const ON = 'order_sound_on', LAST = 'order_last_id';
+  const AP = 'autoprint_on', AP_SINCE = 'autoprint_since', AP_DONE = 'autoprint_done';
+  const PRINT_URL = @json(route('staff.print', ['order' => '__ID__']));
+  const TEXT_URL = @json(route('staff.print.text', ['order' => '__ID__']));
+  const DEV = 'print_device', PAPER = 'print_paper';
   const ls = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -475,6 +526,98 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
         ? (on ? 'Suara: Aktif' : 'Suara: Mati')
         : (on ? '🔔 Suara pesanan: Aktif' : '🔇 Suara pesanan: Mati (ketuk untuk aktifkan)');
     });
+    const ap = ls.get(AP) === '1';
+    document.querySelectorAll('[data-autoprint-toggle]').forEach(b => {
+      b.textContent = ap ? '🖨️ Print otomatis pesanan baru: Aktif' : 'Print otomatis pesanan baru: Mati';
+    });
+    const dev = device();
+    document.querySelectorAll('[data-device-btn]').forEach(b => {
+      const sel = b.dataset.deviceBtn === dev;
+      b.classList.toggle('bg-slate-800', sel); b.classList.toggle('text-white', sel);
+      b.classList.toggle('bg-slate-200', !sel);
+    });
+    document.querySelectorAll('[data-device-panel]').forEach(p => { p.style.display = p.dataset.devicePanel === dev ? '' : 'none'; });
+    document.querySelectorAll('[data-paper-select]').forEach(s => { s.value = String(paper()); });
+  }
+
+  // Perangkat kasir: tersimpan per perangkat; default ditebak dari browser.
+  function device() {
+    const v = ls.get(DEV);
+    if (v === 'android' || v === 'windows') return v;
+    return /android/i.test(navigator.userAgent) ? 'android' : 'windows';
+  }
+  function paper() { return ls.get(PAPER) === '48' ? 48 : 32; }
+
+  // Android: web tidak boleh mencetak tanpa ketukan, jadi pesanan baru ditampung dan dicetak via RawBT saat tombol diketuk.
+  const androidPending = [];
+  function showPending() {
+    let el = document.getElementById('print-pending');
+    if (!androidPending.length) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('button');
+      el.id = 'print-pending'; el.type = 'button';
+      el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:70;background:#b91c1c;color:#fff;padding:12px 18px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.35)';
+      el.onclick = printAndroid;
+      document.body.appendChild(el);
+    }
+    el.textContent = '🖨️ Cetak ' + androidPending.length + ' pesanan baru (ketuk)';
+  }
+  async function printAndroid() {
+    const ids = androidPending.splice(0);
+    showPending();
+    try {
+      const parts = [];
+      for (const id of ids) {
+        const r = await fetch(TEXT_URL.replace('__ID__', encodeURIComponent(id)) + '?w=' + paper(), { credentials: 'same-origin' });
+        if (r.ok) parts.push(await r.text());
+      }
+      if (parts.length) window.location.href = 'rawbt:base64,' + btoa(parts.join('\n'));
+    } catch (e) {
+      androidPending.unshift(...ids);
+      showPending();
+    }
+  }
+
+  // Print otomatis: struk tiap pesanan lunas baru dicetak lewat iframe tersembunyi, satu per satu.
+  const printQueue = [];
+  let printing = false;
+  function printOne(id) {
+    return new Promise(resolve => {
+      const f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.removeEventListener('message', onMsg);
+        setTimeout(() => f.remove(), 500);
+        resolve();
+      };
+      const onMsg = e => { if (e.source === f.contentWindow && e.data && e.data.gttPrinted) finish(); };
+      window.addEventListener('message', onMsg);
+      setTimeout(finish, 30000);
+      f.src = PRINT_URL.replace('__ID__', encodeURIComponent(id));
+      document.body.appendChild(f);
+    });
+  }
+  async function runPrintQueue() {
+    if (printing) return;
+    printing = true;
+    try { while (printQueue.length) await printOne(printQueue.shift()); } finally { printing = false; }
+  }
+  function queueNewOrders(list) {
+    let done = [];
+    try { done = JSON.parse(ls.get(AP_DONE) || '[]') || []; } catch (e) {}
+    let since = parseInt(ls.get(AP_SINCE) || '0', 10) || 0;
+    list.forEach(o => {
+      if (done.includes(o.id)) return;
+      done.push(o.id);
+      since = Math.max(since, o.ts);
+      (device() === 'android' ? androidPending : printQueue).push(o.id);
+    });
+    ls.set(AP_DONE, JSON.stringify(done.slice(-100)));
+    ls.set(AP_SINCE, String(since));
+    if (device() === 'android') showPending(); else runPrintQueue();
   }
   function speak(text) {
     if (!('speechSynthesis' in window)) return false;
@@ -501,7 +644,24 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
   }
   window.OrderSound = { speak: speak, playUrl: playUrl, play: playOrderSound };
 
+  document.addEventListener('change', e => {
+    if (e.target.matches('[data-paper-select]')) { ls.set(PAPER, e.target.value === '48' ? '48' : '32'); labels(); }
+  });
   document.addEventListener('click', e => {
+    const d = e.target.closest('[data-device-btn]');
+    if (d) { ls.set(DEV, d.dataset.deviceBtn); labels(); return; }
+    const a = e.target.closest('[data-autoprint-toggle]');
+    if (a) {
+      const wasOn = ls.get(AP) === '1';
+      ls.set(AP, wasOn ? '0' : '1');
+      if (!wasOn) {
+        // Hanya pesanan yang lunas SETELAH diaktifkan yang dicetak (bukan antrean lama)
+        ls.set(AP_SINCE, String(window.__srvNow || Math.floor(Date.now() / 1000)));
+        ls.set(AP_DONE, '[]');
+      }
+      labels();
+      return;
+    }
     const b = e.target.closest('[data-sound-toggle]');
     if (!b) return;
     const was = ls.get(ON) === '1';
@@ -534,9 +694,15 @@ window.__orderSound = {!! json_encode($orderSoundCfg, JSON_UNESCAPED_UNICODE | J
     busy = true;
     try {
       const wantHtml = route === 'staff.orders';
-      const r = await fetch(pollUrl + (wantHtml ? '?html=1' : ''), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+      const qs = [];
+      if (wantHtml) qs.push('html=1');
+      const apOn = ls.get(AP) === '1';
+      if (apOn) qs.push('since=' + (ls.get(AP_SINCE) || Math.floor(Date.now() / 1000)));
+      const r = await fetch(pollUrl + (qs.length ? '?' + qs.join('&') : ''), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
       if (!r.ok) return;
       const d = await r.json();
+      if (d.now) window.__srvNow = d.now;
+      if (apOn && Array.isArray(d.new) && d.new.length) queueNewOrders(d.new);
       document.querySelectorAll('[data-queue-count]').forEach(e => { e.textContent = d.pending; });
       document.querySelectorAll('[data-unpaid-count]').forEach(e => { e.textContent = d.unpaid; });
       const prev = parseInt(ls.get(LAST) || '', 10);

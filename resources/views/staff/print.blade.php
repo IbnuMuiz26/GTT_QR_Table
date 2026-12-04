@@ -5,6 +5,7 @@ body{font-family:monospace;width:58mm;margin:0 auto;font-size:12px}
 hr{border:0;border-top:1px dashed #000}
 .c{text-align:center}
 </style>
+<script>window.addEventListener('afterprint',function(){try{parent.postMessage({gttPrinted:true},location.origin)}catch(e){}});</script>
 </head><body onload="window.print()">
 @php
   $restoName = \App\Models\Setting::get('restaurant_name', "Gerobak TITIKTEMU");
