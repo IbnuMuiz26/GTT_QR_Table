@@ -14,6 +14,10 @@ for a in "$@"; do case "$a" in --noninteractive) NONINTERACTIVE=1;; --pull) PULL
 DEPLOY_ENV="${DEPLOY_ENV:-${HOME:-/home}/gtt_deploy.env}"
 export COMPOSER_MEMORY_LIMIT="${COMPOSER_MEMORY_LIMIT:--1}"
 
+# Satu proses deploy saja pada satu waktu (cron tiap menit bisa tumpang tindih)
+exec 9>"${HOME:-/tmp}/.gtt_deploy.lock"
+if command -v flock >/dev/null 2>&1; then flock -n 9 || { echo "Deploy sebelumnya masih berjalan, dilewati."; exit 0; }; fi
+
 say() { printf '\n== %s\n' "$*"; }
 die() { printf '\nGAGAL: %s\n' "$*" >&2; exit 1; }
 
@@ -34,6 +38,11 @@ for ext in pdo_mysql mbstring openssl tokenizer xml ctype json bcmath fileinfo g
   "$PHP_BIN" -m | grep -qix "$ext" || missing="$missing $ext"
 done
 [ -z "$missing" ] || echo "PERINGATAN: ekstensi PHP belum aktif:$missing (aktifkan di cPanel > Select PHP Version > Extensions)"
+for must in openssl pdo_mysql mbstring; do
+  "$PHP_BIN" -m | grep -qix "$must" || die "Ekstensi PHP wajib '$must' belum aktif untuk $PHP_BIN. Aktifkan di cPanel > Select PHP Version (pilih PHP 8.5) > Extensions, simpan, lalu jalankan ulang."
+done
+# Pengaturan PHP CLI untuk Composer: unduhan butuh allow_url_fopen, dan memori tidak dibatasi
+PHPX=("$PHP_BIN" -d allow_url_fopen=On -d memory_limit=-1)
 
 if [ "$NONINTERACTIVE" = 1 ]; then
   [ -f "$DEPLOY_ENV" ] || { echo "Tidak ada $DEPLOY_ENV dan mode tanpa Terminal aktif: tidak ada yang dikerjakan."; exit 0; }
@@ -44,13 +53,15 @@ fi
 
 # 2. Composer
 if command -v composer >/dev/null 2>&1; then
-  COMPOSER=("$PHP_BIN" "$(command -v composer)")
+  COMPOSER=("${PHPX[@]}" "$(command -v composer)")
 else
   say "Mengunduh Composer"
   if command -v curl >/dev/null 2>&1; then curl -fsSL https://getcomposer.org/installer -o composer-setup.php
-  else "$PHP_BIN" -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"; fi
-  "$PHP_BIN" composer-setup.php --quiet && rm -f composer-setup.php
-  COMPOSER=("$PHP_BIN" composer.phar)
+  else "${PHPX[@]}" -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"; fi
+  "${PHPX[@]}" composer-setup.php --quiet || die "Composer gagal diunduh/dipasang (lihat pesan di atas)."
+  rm -f composer-setup.php
+  [ -f composer.phar ] || die "composer.phar tidak terbentuk."
+  COMPOSER=("${PHPX[@]}" composer.phar)
 fi
 say "Install dependensi"
 COMPOSER_ALLOW_SUPERUSER=1 "${COMPOSER[@]}" install --no-dev --optimize-autoloader --no-interaction ${COMPOSER_FLAGS:-}
