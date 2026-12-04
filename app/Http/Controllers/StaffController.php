@@ -140,7 +140,7 @@ class StaffController extends Controller {
             if (strlen($code) !== 8) {
                 return $fail('Kode void harus 8 digit angka.');
             }
-            $authorizer = VoidCode::findIssuer($user->email, $order->code, now()->format('Y-m-d'), $code, User::where('grade', '>=', 4)->get());
+            $authorizer = VoidCode::findIssuer($user->email, $order->code, now()->format('Y-m-d'), $code, User::where('grade', '>=', 4)->where(fn ($q) => $q->whereNull('store_id')->orWhere('store_id', \App\Support\CurrentStore::id()))->get());
             if (!$authorizer) {
                 RateLimiter::hit($key, 300);
                 return $fail('Kode void salah atau tidak berlaku (harus untuk NIK Anda, pesanan ini, dan tanggal hari ini).');

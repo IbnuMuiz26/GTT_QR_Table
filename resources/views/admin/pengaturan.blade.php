@@ -1,19 +1,20 @@
 @extends('layouts.app')
 @section('title', 'Pengaturan')
 @section('content')
-<h1 class="text-xl font-bold mb-1">Pengaturan</h1>
-<form method="POST" action="{{ route('admin.pengaturan.storecode') }}" class="bg-white rounded-lg shadow p-4 mb-4 max-w-md space-y-2"
-      onsubmit="return confirm('Ganti kode toko? Semua perangkat harus mengatur ulang kodenya di halaman login. Pesanan lama tetap memakai kode lama.')">
-  @csrf
-  <h2 class="font-semibold">Kode toko</h2>
-  <p class="text-xs text-gray-500">Dipakai sebagai awalan kode pesanan dan wajib diisi saat login. Untuk toko/cabang baru, pakai kode berbeda (2-6 huruf/angka, mis. GTT2).</p>
-  <div class="flex gap-2">
-    <input name="store_code" value="{{ old('store_code', \App\Support\StoreCode::code()) }}" maxlength="6" autocomplete="off" autocapitalize="characters"
-           oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" class="flex-1 min-w-0 border rounded p-2 font-mono tracking-widest" required>
-    <button class="bg-slate-800 text-white rounded px-4 font-semibold">Simpan</button>
+<h1 class="text-xl font-bold mb-2">Pengaturan</h1>
+<div class="bg-white rounded-lg shadow p-4 mb-4 max-w-md">
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-xs text-gray-500">Pengaturan ini berlaku untuk toko</p>
+      <p class="font-bold text-lg leading-tight"><span class="font-mono tracking-widest">{{ $store?->code ?? '-' }}</span></p>
+      <p class="text-sm text-gray-600 truncate">{{ $store?->name }}</p>
+    </div>
+    @if(auth()->user()->isOwner())
+    <a href="{{ route('admin.toko') }}" class="shrink-0 border rounded px-3 py-1.5 text-sm font-semibold">Menu Toko</a>
+    @endif
   </div>
-  @error('store_code')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
-</form>
+  <p class="text-xs text-gray-500 mt-2">Nama, alamat, kontak, tema, QRIS, void, dan suara dipisah per toko. Kode toko dan toko baru diatur di menu Toko{{ auth()->user()->isOwner() ? '' : ' oleh pemilik' }}.</p>
+</div>
 <form method="POST" action="{{ route('admin.pengaturan.update') }}" enctype="multipart/form-data" class="space-y-4 max-w-md" x-data="{ mode: '{{ $mode }}' }">
   @csrf
 

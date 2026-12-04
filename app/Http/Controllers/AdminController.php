@@ -213,7 +213,7 @@ class AdminController extends Controller {
             'nik.digits' => 'NIK harus 8 digit angka',
             'date.date_format' => 'Tanggal tidak valid',
         ]);
-        $user = User::where('email', $data['nik'])->first();
+        $user = User::where('email', $data['nik'])->where(fn ($q) => $q->whereNull('store_id')->orWhere('store_id', \App\Support\CurrentStore::id()))->first();
         if (!$user) {
             return back()->withErrors(['nik' => 'NIK tidak terdaftar.'])->withInput();
         }
@@ -250,8 +250,17 @@ class AdminController extends Controller {
         return view('admin.histori', compact('orders', 'start', 'end'));
     }
 
+    /** Akun yang boleh dikelola admin ini: pemilik semua akun, admin toko hanya akun tokonya. */
+    private function canManageUser(User $u): bool {
+        $me = auth()->user();
+        return $me->isOwner() || ((int) $u->store_id === (int) $me->store_id && $u->store_id !== null);
+    }
     public function karyawan() {
-        $users = User::orderByDesc('id')->get();
+        $me = auth()->user();
+        $users = User::with('store')->orderByDesc('id')
+            ->when(!$me->isOwner(), fn ($q) => $q->where('store_id', $me->store_id))
+            ->when($me->isOwner(), fn ($q) => $q->where(fn ($w) => $w->whereNull('store_id')->orWhere('store_id', \App\Support\CurrentStore::id())))
+            ->get();
         return view('admin.karyawan', compact('users'));
     }
     public function karyawanStore(Request $r) {
@@ -259,13 +268,18 @@ class AdminController extends Controller {
             'name' => 'required|max:80', 'nik' => 'required|digits:8|unique:users,email',
             'password' => 'required|digits:6', 'grade' => 'required|in:3,4,5',
         ], $this->karyawanMessages());
+        $me = $r->user();
+        // Pemilik boleh membuat Admin "semua toko" (centang); selain itu akun terikat ke toko aktif.
+        $allStores = $me->isOwner() && $r->boolean('all_stores') && (int) $data['grade'] >= 5;
         User::forceCreate([
             'name' => $data['name'], 'email' => $data['nik'], 'password' => bcrypt($data['password']),
             'role' => $data['grade'] == 3 ? 'karyawan' : 'admin', 'grade' => $data['grade'],
+            'store_id' => $allStores ? null : \App\Support\CurrentStore::id(),
         ]);
         return back()->with('ok', 'Akun baru ditambahkan');
     }
     public function karyawanUpdate(Request $r, User $karyawan) {
+        abort_unless($this->canManageUser($karyawan), 403);
         $data = $r->validate([
             'name' => 'required|max:80', 'nik' => 'required|digits:8|unique:users,email,' . $karyawan->id,
             'password' => 'nullable|digits:6', 'grade' => 'required|in:3,4,5',
@@ -275,6 +289,8 @@ class AdminController extends Controller {
             'role' => $data['grade'] == 3 ? 'karyawan' : 'admin',
         ];
         if (!empty($data['password'])) $update['password'] = bcrypt($data['password']);
+        // Hanya Admin yang boleh "semua toko"; kalau diturunkan jadi Staff/Kasir, ikat ke toko aktif.
+        if ((int) $data['grade'] < 5 && $karyawan->store_id === null) $update['store_id'] = \App\Support\CurrentStore::id();
         $karyawan->update($update);
         return back()->with('ok', 'Data akun diupdate');
     }
@@ -288,6 +304,7 @@ class AdminController extends Controller {
         ];
     }
     public function karyawanDestroy(User $karyawan) {
+        abort_unless($this->canManageUser($karyawan), 403);
         if ($karyawan->id === auth()->id()) {
             return back()->withErrors(['karyawan' => 'Tidak bisa menghapus akun sendiri yang sedang login.']);
         }
@@ -297,6 +314,7 @@ class AdminController extends Controller {
 
     public function pengaturanForm() {
         return view('admin.pengaturan', [
+            'store' => \App\Support\CurrentStore::store(),
             'restaurant_name' => Setting::get('restaurant_name', "Gerobak TITIKTEMU"),
             'restaurant_address' => Setting::get('restaurant_address', ''),
             'contact_phone' => Setting::get('contact_phone', ''),
@@ -312,18 +330,6 @@ class AdminController extends Controller {
             'sound_file' => Setting::get('order_sound_file', ''),
         ]);
     }
-    /** Ganti kode toko dari admin. Pesanan/shift lama tetap membawa kode lamanya. */
-    public function storeCodeUpdate(Request $r) {
-        $r->validate(['store_code' => 'required|string|max:12']);
-        try {
-            $new = \App\Support\StoreCode::normalize($r->input('store_code'));
-        } catch (\InvalidArgumentException $e) {
-            return back()->withErrors(['store_code' => $e->getMessage()]);
-        }
-        if ($new === \App\Support\StoreCode::code()) return back()->with('ok', 'Kode toko tidak berubah.');
-        \App\Support\StoreCode::set($new);
-        return back()->with('ok', "Kode toko diganti ke {$new}. Atur ulang kode ini di tiap perangkat lewat tombol pengaturan di halaman login.");
-    }
     public function pengaturanUpdate(Request $r) {
         $d = $r->validate([
             'restaurant_name' => 'nullable|string|max:100',
@@ -338,6 +344,12 @@ class AdminController extends Controller {
         Setting::set('restaurant_address', $d['restaurant_address'] ?? '');
         Setting::set('contact_phone', $d['contact_phone'] ?? '');
         Setting::set('tax_percent', $d['tax_percent'] ?? '0');
+        // Nama/alamat/telepon juga dicatat di data toko (daftar di menu Toko)
+        if ($sid = \App\Support\CurrentStore::id()) {
+            $upd = ['address' => $d['restaurant_address'] ?? null, 'phone' => $d['contact_phone'] ?? null];
+            if (!empty($d['restaurant_name'])) $upd['name'] = $d['restaurant_name'];
+            \App\Models\Store::whereKey($sid)->update($upd);
+        }
         Setting::set('theme_mode', $d['theme_mode']);
         if (!empty($d['theme_color1'])) Setting::set('theme_color1', $d['theme_color1']);
         if (!empty($d['theme_color2'])) Setting::set('theme_color2', $d['theme_color2']);

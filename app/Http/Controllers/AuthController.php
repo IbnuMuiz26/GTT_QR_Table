@@ -16,8 +16,9 @@ class AuthController extends Controller {
             ['kode_toko' => 'required|string|max:12', 'nik' => 'required|digits:8', 'password' => 'required'],
             ['kode_toko.required' => 'Kode toko wajib diisi', 'nik.required' => 'NIK wajib diisi', 'nik.digits' => 'NIK harus 8 digit angka']
         );
-        // Kode toko harus sama dengan kode toko yang terkunci di server; tanpa itu tidak bisa login.
-        if (strtoupper(trim($data['kode_toko'])) !== \App\Support\StoreCode::code()) {
+        // Kode toko harus milik toko yang terdaftar dan aktif; tanpa itu tidak bisa login.
+        $store = \App\Models\Store::byCode($data['kode_toko']);
+        if (!$store || !$store->is_active) {
             return back()->withErrors(['nik' => 'Kode toko tidak sesuai. Periksa kembali kode toko.'])->onlyInput('nik', 'kode_toko');
         }
         // NIK disimpan di kolom `email` (kolom login bawaan Laravel)
@@ -26,6 +27,13 @@ class AuthController extends Controller {
             return back()->withErrors(['nik' => 'NIK atau password salah'])->onlyInput('nik');
         }
         $user = Auth::user();
+
+        // Akun terikat satu toko hanya boleh masuk lewat kode tokonya. Pemilik (tanpa toko) boleh ke toko mana pun.
+        if ($user->store_id !== null && (int) $user->store_id !== (int) $store->id) {
+            Auth::logout();
+            return back()->withErrors(['nik' => 'Akun ini tidak terdaftar di toko ' . $store->code . '.'])->onlyInput('nik', 'kode_toko');
+        }
+        $r->session()->put('store_id', $store->id);
 
         // Pembatasan shift hanya untuk Kasir (grade 3). Staff/Admin bebas login dan berwenang clerek kasir lain.
         if ($user->role === 'karyawan' && (int) $user->grade < 4) {
@@ -71,8 +79,10 @@ class AuthController extends Controller {
     public function toko(Request $r) {
         $headers = ['Cache-Control' => 'no-store'];
         $code = strtoupper(trim((string) $r->input('kode')));
-        $valid = $code !== '' && hash_equals(\App\Support\StoreCode::code(), $code);
-        return response()->json(['valid' => $valid, 'name' => $valid ? trim(\App\Models\Setting::get('restaurant_name', 'Gerobak TITIKTEMU')) : null], 200, $headers);
+        $store = $code !== '' ? \App\Models\Store::byCode($code) : null;
+        $valid = $store && $store->is_active;
+        $name = $valid ? trim(\App\Support\CurrentStore::using($store->id, fn () => \App\Models\Setting::get('restaurant_name', $store->name))) : null;
+        return response()->json(['valid' => (bool) $valid, 'name' => $name], 200, $headers);
     }
     public function logout(Request $r) {
         Auth::logout(); $r->session()->invalidate(); $r->session()->regenerateToken();

@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Karyawan')
 @section('content')
-<h1 class="text-xl font-bold mb-3">Karyawan</h1>
+<h1 class="text-xl font-bold mb-1">Karyawan</h1>
+@php $curStore = \App\Support\CurrentStore::store(); @endphp
+<p class="text-sm text-gray-500 mb-3">Toko: <b>{{ $curStore?->code }}</b>{{ $curStore ? ' - ' . $curStore->name : '' }}@if(auth()->user()->isOwner()) · ganti toko di menu Toko @endif</p>
 
 <div class="bg-white rounded-lg shadow p-4 mb-6 max-w-lg">
   <h2 class="font-semibold mb-2">Daftarkan Akun Baru</h2>
@@ -15,6 +17,10 @@
       <option value="4">Grade 4 - Staff</option>
       <option value="5">Grade 5 - Admin</option>
     </select>
+    @if(auth()->user()->isOwner())
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="all_stores" value="1"> Admin semua toko (hanya berlaku untuk Grade 5)</label>
+    @endif
+    <p class="text-xs text-gray-500">Akun baru terdaftar di toko {{ $curStore?->code }} dan hanya bisa login dengan kode toko itu.</p>
     <button class="bg-green-600 text-white rounded px-4 py-2 w-full">Tambah</button>
   </form>
 </div>
@@ -25,6 +31,7 @@
   <div class="bg-white rounded-lg shadow p-4">
     <form method="POST" action="{{ route('admin.karyawan.update', $u) }}" class="space-y-2">
       @csrf @method('PUT')
+      <div class="text-xs text-gray-500">{{ $u->store_id === null ? 'Semua toko' : 'Toko ' . ($u->store?->code ?? '-') }}</div>
       <div class="grid grid-cols-2 gap-2">
         <input name="name" value="{{ $u->name }}" placeholder="Nama Karyawan" required maxlength="80" class="border rounded p-2">
         <input name="nik" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" oninput="this.value=this.value.replace(/\D/g,'')" value="{{ $u->email }}" placeholder="NIK (8 digit)" required class="border rounded p-2">

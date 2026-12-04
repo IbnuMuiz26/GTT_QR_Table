@@ -17,6 +17,17 @@ class User extends Authenticatable
         'password', 'remember_token',
     ];
 
+    public function store()
+    {
+        return $this->belongsTo(Store::class);
+    }
+
+    /** Pemilik = Admin (grade 5) yang tidak terikat satu toko (store_id NULL): boleh kelola semua toko. */
+    public function isOwner(): bool
+    {
+        return (int) $this->grade >= 5 && $this->store_id === null;
+    }
+
     protected function casts(): array
     {
         return [

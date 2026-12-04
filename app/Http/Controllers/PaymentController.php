@@ -163,6 +163,7 @@ class PaymentController extends Controller {
         $code = explode('-', $orderId)[0];
         $order = Order::where('code', $code)->first();
         if (!$order) return response()->json(['ok' => true]);
+        \App\Support\CurrentStore::set($order->store_id); // webhook tanpa sesi: shift/setelan/WA ikut toko pesanan
 
         // Midtrans bisa mengirim ulang notifikasi yang sama; jangan timpa pesanan yang sudah lunas/void.
         if ($this->closed($order)) {

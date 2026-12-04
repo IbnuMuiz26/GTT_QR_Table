@@ -13,16 +13,18 @@ Route::post('/login/nama', [AuthController::class, 'lookup'])->middleware('throt
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/menu-img/{menu}/{slot}', [PublicOrderController::class, 'menuImage'])->whereNumber('slot')->name('menu.image');
-Route::get('/m/{token}', [PublicOrderController::class, 'menu'])->name('order.menu');
-Route::post('/m/{token}/ringkasan', [PublicOrderController::class, 'checkout'])->name('order.checkout');
-Route::get('/m/{token}/ringkasan', [PublicOrderController::class, 'summary'])->name('order.summary');
-Route::post('/m/{token}', [PublicOrderController::class, 'store'])->name('order.store');
-Route::get('/o/{code}', [PublicOrderController::class, 'success'])->name('order.success');
+Route::middleware('store.route')->group(function () {
+    Route::get('/m/{token}', [PublicOrderController::class, 'menu'])->name('order.menu');
+    Route::post('/m/{token}/ringkasan', [PublicOrderController::class, 'checkout'])->name('order.checkout');
+    Route::get('/m/{token}/ringkasan', [PublicOrderController::class, 'summary'])->name('order.summary');
+    Route::post('/m/{token}', [PublicOrderController::class, 'store'])->name('order.store');
+    Route::get('/o/{code}', [PublicOrderController::class, 'success'])->name('order.success');
 
-Route::get('/bayar/{order:code}', [PaymentController::class, 'show'])->name('payment.show');
-Route::get('/bayar/{order:code}/status', [PaymentController::class, 'status'])->name('payment.status');
-Route::post('/bayar-kasir/{order:code}', [PaymentController::class, 'cash'])->name('payment.cash');
-Route::post('/batal/{order:code}', [PaymentController::class, 'cancel'])->name('payment.cancel');
+    Route::get('/bayar/{order:code}', [PaymentController::class, 'show'])->name('payment.show');
+    Route::get('/bayar/{order:code}/status', [PaymentController::class, 'status'])->name('payment.status');
+    Route::post('/bayar-kasir/{order:code}', [PaymentController::class, 'cash'])->name('payment.cash');
+    Route::post('/batal/{order:code}', [PaymentController::class, 'cancel'])->name('payment.cancel');
+});
 Route::get('/sandbox/{token}', [\App\Http\Controllers\SandboxController::class, 'index'])->name('sandbox');
 Route::post('/midtrans/notification', [PaymentController::class, 'notification'])->name('payment.notification');
 
@@ -83,7 +85,11 @@ Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('adm
     Route::delete('/karyawan/{karyawan}', [AdminController::class, 'karyawanDestroy'])->name('karyawan.destroy');
     Route::get('/pengaturan', [AdminController::class, 'pengaturanForm'])->name('pengaturan');
     Route::post('/pengaturan', [AdminController::class, 'pengaturanUpdate'])->name('pengaturan.update');
-    Route::post('/pengaturan/kode-toko', [AdminController::class, 'storeCodeUpdate'])->name('pengaturan.storecode');
+    // Toko (khusus pemilik: Admin yang tidak terikat satu toko)
+    Route::get('/toko', [\App\Http\Controllers\StoreController::class, 'index'])->name('toko');
+    Route::post('/toko', [\App\Http\Controllers\StoreController::class, 'store'])->name('toko.store');
+    Route::put('/toko/{store}', [\App\Http\Controllers\StoreController::class, 'update'])->name('toko.update');
+    Route::post('/toko/{store}/masuk', [\App\Http\Controllers\StoreController::class, 'enter'])->name('toko.enter');
     Route::get('/wa', [WaController::class, 'form'])->name('wa');
     Route::post('/wa', [WaController::class, 'update'])->name('wa.update');
     Route::post('/wa/test', [WaController::class, 'test'])->name('wa.test');

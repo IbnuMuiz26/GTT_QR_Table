@@ -2,9 +2,15 @@
 namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 class Order extends Model {
+    use \App\Models\Concerns\BelongsToStore;
     protected $guarded = [];
     protected static function booted(): void {
-        static::creating(function (Order $o) { if (empty($o->store_code)) $o->store_code = \App\Support\StoreCode::code(); });
+        static::creating(function (Order $o) { if (empty($o->store_code)) $o->store_code = \App\Support\CurrentStore::codeFor($o->store_id) ?: \App\Support\StoreCode::code(); });
+    }
+    /** Tautan pelanggan (/bayar/{order:code}) mencari lewat kode di semua toko; toko aktif diatur middleware store.route. */
+    public function resolveRouteBinding($value, $field = null) {
+        if ($field === 'code') return static::withoutGlobalScopes()->where('code', $value)->first();
+        return parent::resolveRouteBinding($value, $field);
     }
     protected $casts = ['done_at' => 'datetime', 'paid_at' => 'datetime', 'payment_expires_at' => 'datetime', 'voided_at' => 'datetime'];
     /** Antrean kasir/dapur: hanya pesanan yang sudah lunas dan belum selesai. */

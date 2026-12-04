@@ -41,7 +41,7 @@ self.addEventListener('fetch', e => {
   }
   const url = new URL(r.url);
   // Login/logout: buang salinan halaman supaya data akun sebelumnya tidak tertinggal di perangkat.
-  if (r.method === 'POST' && r.mode === 'navigate' && url.origin === self.location.origin && /^\/(login|logout)$/.test(url.pathname)) {
+  if (r.method === 'POST' && r.mode === 'navigate' && url.origin === self.location.origin && /^\/(login|logout|admin\/toko\/\d+\/masuk)$/.test(url.pathname)) {
     e.waitUntil(caches.delete(PAGES_CACHE));
     return;
   }
