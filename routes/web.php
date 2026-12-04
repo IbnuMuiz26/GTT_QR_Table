@@ -13,7 +13,7 @@ Route::post('/login/nama', [AuthController::class, 'lookup'])->middleware('throt
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/menu-img/{menu}/{slot}', [PublicOrderController::class, 'menuImage'])->whereNumber('slot')->name('menu.image');
-Route::middleware('store.route')->group(function () {
+Route::middleware(['store.route', 'throttle:300,1'])->group(function () {
     Route::get('/m/{token}', [PublicOrderController::class, 'menu'])->name('order.menu');
     Route::post('/m/{token}/ringkasan', [PublicOrderController::class, 'checkout'])->name('order.checkout');
     Route::get('/m/{token}/ringkasan', [PublicOrderController::class, 'summary'])->name('order.summary');
@@ -28,7 +28,7 @@ Route::middleware('store.route')->group(function () {
 Route::get('/sandbox/{token}', [\App\Http\Controllers\SandboxController::class, 'index'])->name('sandbox');
 Route::post('/midtrans/notification', [PaymentController::class, 'notification'])->name('payment.notification');
 
-Route::get('/shift-selesai/{shift}', [StaffController::class, 'shiftClosedPopup'])->name('shift.closedPopup');
+Route::get('/shift-selesai/{shift}', [StaffController::class, 'shiftClosedPopup'])->middleware('signed')->name('shift.closedPopup');
 
 Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('/', [StaffController::class, 'orders'])->name('orders');

@@ -284,7 +284,7 @@ class StaffController extends Controller {
             Auth::logout();
             $r->session()->invalidate();
             $r->session()->regenerateToken();
-            return redirect()->route('shift.closedPopup', $shiftId);
+            return redirect(\Illuminate\Support\Facades\URL::temporarySignedRoute('shift.closedPopup', now()->addMinutes(30), ['shift' => $shiftId]));
         }
 
         return redirect()->route('staff.shift.print', $shift)->with('ok', 'Shift kasir berhasil ditutup.');
