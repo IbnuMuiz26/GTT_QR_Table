@@ -22,10 +22,10 @@ class User extends Authenticatable
         return $this->belongsTo(Store::class);
     }
 
-    /** Pemilik = Admin (grade 5) yang tidak terikat satu toko (store_id NULL): boleh kelola semua toko. */
+    /** Admin (grade 5) mengakses semua toko. Staff (grade 4) dan Kasir (grade 3) selalu terikat satu toko. */
     public function isOwner(): bool
     {
-        return (int) $this->grade >= 5 && $this->store_id === null;
+        return (int) $this->grade >= 5;
     }
 
     protected function casts(): array

@@ -64,7 +64,8 @@ Route::redirect('/admin/laporan', '/staff/laporan');
 Route::redirect('/admin/histori', '/staff/histori');
 Route::redirect('/admin/kode-void', '/staff/kode-void');
 
-Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('admin.')->group(function () {
+// Kelola toko sendiri: Staff (grade 4) dan Admin (grade 5). Toko aktif ditentukan akun/sesi (lihat CurrentStore).
+Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/meja', [AdminController::class, 'tables'])->name('tables');
     Route::post('/meja', [AdminController::class, 'tableStore'])->name('tables.store');
     Route::put('/meja/{table}', [AdminController::class, 'tableUpdate'])->name('tables.update');
@@ -85,7 +86,11 @@ Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('adm
     Route::delete('/karyawan/{karyawan}', [AdminController::class, 'karyawanDestroy'])->name('karyawan.destroy');
     Route::get('/pengaturan', [AdminController::class, 'pengaturanForm'])->name('pengaturan');
     Route::post('/pengaturan', [AdminController::class, 'pengaturanUpdate'])->name('pengaturan.update');
-    // Toko (khusus pemilik: Admin yang tidak terikat satu toko)
+});
+
+// Khusus Admin (grade 5, semua toko): kelola toko dan WhatsApp
+Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('admin.')->group(function () {
+    // Toko (Admin grade 5)
     Route::get('/toko', [\App\Http\Controllers\StoreController::class, 'index'])->name('toko');
     Route::post('/toko', [\App\Http\Controllers\StoreController::class, 'store'])->name('toko.store');
     Route::put('/toko/{store}', [\App\Http\Controllers\StoreController::class, 'update'])->name('toko.update');

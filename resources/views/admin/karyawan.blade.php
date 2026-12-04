@@ -15,12 +15,9 @@
     <select name="grade" required class="border rounded w-full p-2">
       <option value="3">Grade 3 - Kasir</option>
       <option value="4">Grade 4 - Staff</option>
-      <option value="5">Grade 5 - Admin</option>
+      @if(auth()->user()->isOwner())<option value="5">Grade 5 - Admin (semua toko)</option>@endif
     </select>
-    @if(auth()->user()->isOwner())
-    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="all_stores" value="1"> Admin semua toko (hanya berlaku untuk Grade 5)</label>
-    @endif
-    <p class="text-xs text-gray-500">Akun baru terdaftar di toko {{ $curStore?->code }} dan hanya bisa login dengan kode toko itu.</p>
+    <p class="text-xs text-gray-500">Kasir dan Staff terdaftar di toko {{ $curStore?->code }} dan hanya bisa login dengan kode toko itu.@if(auth()->user()->isOwner()) Admin (Grade 5) bisa mengakses semua toko.@endif</p>
     <button class="bg-green-600 text-white rounded px-4 py-2 w-full">Tambah</button>
   </form>
 </div>
@@ -28,6 +25,14 @@
 <h2 class="font-semibold mb-2">Daftar Akun</h2>
 <div class="space-y-3">
   @foreach($users as $u)
+  @php $can = in_array($u->id, $manageIds, true); @endphp
+  @if(!$can)
+  <div class="bg-white rounded-lg shadow p-4 text-sm">
+    <div class="text-xs text-gray-500">{{ $u->store_id === null ? 'Semua toko' : 'Toko ' . ($u->store?->code ?? '-') }}</div>
+    <div class="font-semibold">{{ $u->name }} <span class="font-normal text-gray-500">· NIK {{ $u->email }} · Grade {{ $u->grade }}</span></div>
+    <div class="text-xs text-gray-400">Hanya Admin yang bisa mengubah akun ini.</div>
+  </div>
+  @else
   <div class="bg-white rounded-lg shadow p-4">
     <form method="POST" action="{{ route('admin.karyawan.update', $u) }}" class="space-y-2">
       @csrf @method('PUT')
@@ -40,7 +45,7 @@
         <select name="grade" class="border rounded p-2">
           <option value="3" @selected($u->grade == 3)>Grade 3 - Kasir</option>
           <option value="4" @selected($u->grade == 4)>Grade 4 - Staff</option>
-          <option value="5" @selected($u->grade == 5)>Grade 5 - Admin</option>
+          @if(auth()->user()->isOwner())<option value="5" @selected($u->grade == 5)>Grade 5 - Admin</option>@endif
         </select>
         <input name="password" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="Ganti password (6 digit)" class="border rounded p-2">
       </div>
@@ -55,6 +60,7 @@
     <form id="del-{{ $u->id }}" method="POST" action="{{ route('admin.karyawan.destroy', $u) }}" class="hidden" onsubmit="return confirm('Hapus akun {{ $u->name }}?')">@csrf @method('DELETE')</form>
     @endif
   </div>
+  @endif
   @endforeach
 </div>
 @endsection

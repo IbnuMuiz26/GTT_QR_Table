@@ -250,31 +250,33 @@ class AdminController extends Controller {
         return view('admin.histori', compact('orders', 'start', 'end'));
     }
 
-    /** Akun yang boleh dikelola admin ini: pemilik semua akun, admin toko hanya akun tokonya. */
+    /** Admin (grade 5) mengelola semua akun. Staff (grade 4) hanya akun Kasir di tokonya sendiri, dan dirinya sendiri. */
     private function canManageUser(User $u): bool {
         $me = auth()->user();
-        return $me->isOwner() || ((int) $u->store_id === (int) $me->store_id && $u->store_id !== null);
+        if ($me->isOwner()) return true;
+        if ($u->id === $me->id) return true;
+        return $u->store_id !== null && (int) $u->store_id === (int) $me->store_id && (int) $u->grade <= 3;
     }
+    /** Grade yang boleh diberikan: Staff hanya 3-4, Admin 3-5. */
+    private function gradeRule(): string { return auth()->user()->isOwner() ? 'required|in:3,4,5' : 'required|in:3,4'; }
     public function karyawan() {
         $me = auth()->user();
         $users = User::with('store')->orderByDesc('id')
             ->when(!$me->isOwner(), fn ($q) => $q->where('store_id', $me->store_id))
             ->when($me->isOwner(), fn ($q) => $q->where(fn ($w) => $w->whereNull('store_id')->orWhere('store_id', \App\Support\CurrentStore::id())))
             ->get();
-        return view('admin.karyawan', compact('users'));
+        $manageIds = $users->filter(fn ($u) => $this->canManageUser($u))->pluck('id')->all();
+        return view('admin.karyawan', compact('users', 'manageIds'));
     }
     public function karyawanStore(Request $r) {
         $data = $r->validate([
             'name' => 'required|max:80', 'nik' => 'required|digits:8|unique:users,email',
-            'password' => 'required|digits:6', 'grade' => 'required|in:3,4,5',
+            'password' => 'required|digits:6', 'grade' => $this->gradeRule(),
         ], $this->karyawanMessages());
-        $me = $r->user();
-        // Pemilik boleh membuat Admin "semua toko" (centang); selain itu akun terikat ke toko aktif.
-        $allStores = $me->isOwner() && $r->boolean('all_stores') && (int) $data['grade'] >= 5;
         User::forceCreate([
             'name' => $data['name'], 'email' => $data['nik'], 'password' => bcrypt($data['password']),
             'role' => $data['grade'] == 3 ? 'karyawan' : 'admin', 'grade' => $data['grade'],
-            'store_id' => $allStores ? null : \App\Support\CurrentStore::id(),
+            'store_id' => (int) $data['grade'] >= 5 ? null : \App\Support\CurrentStore::id(), // Admin = semua toko; lainnya terikat toko aktif
         ]);
         return back()->with('ok', 'Akun baru ditambahkan');
     }
@@ -282,15 +284,18 @@ class AdminController extends Controller {
         abort_unless($this->canManageUser($karyawan), 403);
         $data = $r->validate([
             'name' => 'required|max:80', 'nik' => 'required|digits:8|unique:users,email,' . $karyawan->id,
-            'password' => 'nullable|digits:6', 'grade' => 'required|in:3,4,5',
+            'password' => 'nullable|digits:6', 'grade' => $this->gradeRule(),
         ], $this->karyawanMessages());
+        // Staff tidak boleh mengubah grade-nya sendiri
+        if (!$r->user()->isOwner() && $karyawan->id === $r->user()->id) $data['grade'] = (int) $karyawan->grade;
         $update = [
             'name' => $data['name'], 'email' => $data['nik'], 'grade' => $data['grade'],
             'role' => $data['grade'] == 3 ? 'karyawan' : 'admin',
         ];
         if (!empty($data['password'])) $update['password'] = bcrypt($data['password']);
-        // Hanya Admin yang boleh "semua toko"; kalau diturunkan jadi Staff/Kasir, ikat ke toko aktif.
-        if ((int) $data['grade'] < 5 && $karyawan->store_id === null) $update['store_id'] = \App\Support\CurrentStore::id();
+        // Admin = semua toko; diturunkan jadi Staff/Kasir -> ikat ke toko aktif; dinaikkan jadi Admin -> semua toko.
+        if ((int) $data['grade'] >= 5) $update['store_id'] = null;
+        elseif ($karyawan->store_id === null) $update['store_id'] = \App\Support\CurrentStore::id();
         $karyawan->update($update);
         return back()->with('ok', 'Data akun diupdate');
     }
@@ -362,7 +367,7 @@ class AdminController extends Controller {
             'sound_file' => 'nullable|file|max:1024',
         ], ['qr_expiry_minutes.*' => 'Durasi QR harus 1-120 menit', 'sound_file.max' => 'File suara maksimal 1 MB']);
         if (!empty($x['qr_expiry_minutes'])) Setting::set('qr_expiry_minutes', (string) $x['qr_expiry_minutes']);
-        if (isset($x['void_limit_staff'])) Setting::set('void_limit_staff', (string) $x['void_limit_staff']);
+        if (isset($x['void_limit_staff']) && $r->user()->isOwner()) Setting::set('void_limit_staff', (string) $x['void_limit_staff']);
         $oldSound = (string) Setting::get('order_sound_file', '');
         $dropOld = function () use ($oldSound) {
             if ($oldSound) Storage::disk('public')->delete(ltrim(preg_replace('#^/storage/#', '', $oldSound), '/'));

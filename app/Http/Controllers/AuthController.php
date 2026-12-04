@@ -28,8 +28,8 @@ class AuthController extends Controller {
         }
         $user = Auth::user();
 
-        // Akun terikat satu toko hanya boleh masuk lewat kode tokonya. Pemilik (tanpa toko) boleh ke toko mana pun.
-        if ($user->store_id !== null && (int) $user->store_id !== (int) $store->id) {
+        // Akun terikat satu toko hanya boleh masuk lewat kode tokonya. Admin (grade 5) boleh ke toko mana pun.
+        if (!$user->isOwner() && (int) $user->store_id !== (int) $store->id) {
             Auth::logout();
             return back()->withErrors(['nik' => 'Akun ini tidak terdaftar di toko ' . $store->code . '.'])->onlyInput('nik', 'kode_toko');
         }

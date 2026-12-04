@@ -30,7 +30,8 @@ class CurrentStore {
             $u = Auth::user();
             if (!$u) return null;
             if ($u->store_id) return (int) $u->store_id;
-            $sid = (int) session('store_id', 0);
+            // Hanya Admin (grade 5) yang boleh memilih toko lewat sesi; akun lain tanpa toko jatuh ke toko pertama.
+            $sid = $u->isOwner() ? (int) session('store_id', 0) : 0;
             if ($sid && (self::$valid[$sid] ??= Store::whereKey($sid)->where('is_active', true)->exists())) return $sid;
             return self::$valid['first'] ??= (int) (Store::where('is_active', true)->orderBy('id')->value('id') ?: 0) ?: null;
         } catch (\Throwable $e) {
