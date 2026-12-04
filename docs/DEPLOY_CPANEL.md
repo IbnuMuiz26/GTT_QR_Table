@@ -31,6 +31,23 @@ ln -s ~/gtt_app/public public_html
 
 Cek: buka `https://gttcafe.my.id/up` (harus tampil OK) lalu `https://gttcafe.my.id/login`.
 
+## Tanpa Terminal (cPanel Jupiter tanpa menu Terminal)
+Dipakai kalau menu Terminal tidak ada. Semua dikerjakan lewat File Manager dan Cron Jobs.
+
+1. **Kode aplikasi** (pilih salah satu):
+   - **Zip:** File Manager > buka `/home/gttcafe` > *Upload* `gtt_app.zip` > klik kanan > *Extract* di `/home/gttcafe` (hasilnya folder `gtt_app`).
+   - **Git:** cPanel > *Git Version Control* > *Create*. Clone URL `https://IbnuMuiz26:TOKEN@github.com/IbnuMuiz26/GTT_QR_Table.git`, Repository Path `/home/gttcafe/gtt_app`; setelah jadi, *Manage* > pilih branch `deploy/cpanel`.
+2. **Berkas isian:** File Manager > *New File* `/home/gttcafe/gtt_deploy.env` (di luar `public_html`), isi dari `deploy/cpanel/gtt_deploy.env.example`: nama/user/password database, kunci Midtrans, dan NIK/nama/password Admin pertama (6 digit angka). Isi `LINK_PUBLIC=1` bila Document Root tidak bisa diubah.
+3. **Jalankan sekali lewat Cron Jobs:** pilih menit satu atau dua menit dari sekarang (kolom lain `*`), command:
+   ```
+   /bin/bash /home/gttcafe/gtt_app/deploy/cpanel/deploy.sh --noninteractive >> /home/gttcafe/gtt_deploy.log 2>&1
+   ```
+4. **Baca hasilnya:** File Manager > buka `/home/gttcafe/gtt_deploy.log`. Sukses bila ada tulisan `Selesai`. Berkas `gtt_deploy.env` terhapus otomatis (berisi password). **Hapus entri cron** setelah itu.
+5. **Urutan PHP dan Document Root:** ubah Document Root dulu (atau pakai `LINK_PUBLIC=1`), baru set versi PHP 8.5 di *MultiPHP Manager* untuk domain, karena cPanel menulis pengaturan PHP ke `.htaccess` di folder Document Root.
+6. Buka `https://gttcafe.my.id/up` dan `/login`.
+
+Update berikutnya: unggah zip baru atau *Git Version Control > Update from Remote*, lalu buat `gtt_deploy.env` lagi (minimal `DB_*` boleh kosong karena `.env` sudah ada) dan jalankan cron satu kali dengan `--noninteractive --pull` untuk Git, atau `--noninteractive` untuk zip.
+
 ## 4. Setelah pindah
 - **Midtrans**: ubah URL notifikasi pembayaran ke `https://gttcafe.my.id/midtrans/notification`.
 - **Fonnte/WhatsApp**: token disimpan per toko di menu *Atur WA*; isi ulang di database baru.

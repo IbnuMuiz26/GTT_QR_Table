@@ -2,9 +2,17 @@
 # Deploy / update GTT QR Table di cPanel (hosting bersama).
 #   Pertama kali : bash deploy/cpanel/deploy.sh
 #   Update       : bash deploy/cpanel/deploy.sh --pull
+#   Tanpa Terminal (lewat Cron Jobs): bash deploy/cpanel/deploy.sh --noninteractive
+#       Membaca isian dari ~/gtt_deploy.env (lihat deploy/cpanel/gtt_deploy.env.example), lalu menghapus berkas itu
+#       setelah sukses karena berisi password. Tulis log dengan: ... >> ~/gtt_deploy.log 2>&1
 # Aman dijalankan berulang. .env yang sudah ada tidak ditimpa.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+
+NONINTERACTIVE=0; PULL=0
+for a in "$@"; do case "$a" in --noninteractive) NONINTERACTIVE=1;; --pull) PULL=1;; esac; done
+DEPLOY_ENV="${DEPLOY_ENV:-${HOME:-/home}/gtt_deploy.env}"
+export COMPOSER_MEMORY_LIMIT="${COMPOSER_MEMORY_LIMIT:--1}"
 
 say() { printf '\n== %s\n' "$*"; }
 die() { printf '\nGAGAL: %s\n' "$*" >&2; exit 1; }
@@ -27,14 +35,20 @@ for ext in pdo_mysql mbstring openssl tokenizer xml ctype json bcmath fileinfo g
 done
 [ -z "$missing" ] || echo "PERINGATAN: ekstensi PHP belum aktif:$missing (aktifkan di cPanel > Select PHP Version > Extensions)"
 
-[ "${1:-}" = "--pull" ] && { say "git pull"; git pull --ff-only; }
+if [ "$NONINTERACTIVE" = 1 ]; then
+  [ -f "$DEPLOY_ENV" ] || { echo "Tidak ada $DEPLOY_ENV dan mode tanpa Terminal aktif: tidak ada yang dikerjakan."; exit 0; }
+  say "Membaca $DEPLOY_ENV"
+  set -a; . "$DEPLOY_ENV"; set +a
+fi
+[ "$PULL" = 1 ] && { say "git pull"; git pull --ff-only; }
 
 # 2. Composer
 if command -v composer >/dev/null 2>&1; then
   COMPOSER=("$PHP_BIN" "$(command -v composer)")
 else
   say "Mengunduh Composer"
-  "$PHP_BIN" -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+  if command -v curl >/dev/null 2>&1; then curl -fsSL https://getcomposer.org/installer -o composer-setup.php
+  else "$PHP_BIN" -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"; fi
   "$PHP_BIN" composer-setup.php --quiet && rm -f composer-setup.php
   COMPOSER=("$PHP_BIN" composer.phar)
 fi
@@ -52,13 +66,22 @@ set_env() { # set_env KEY VALUE  (aman untuk karakter khusus)
 if [ ! -f .env ]; then
   say "Membuat .env"
   cp deploy/cpanel/env.production.example .env
-  read -rp "URL situs [https://gttcafe.my.id]: " url; set_env APP_URL "${url:-https://gttcafe.my.id}"
-  read -rp "Nama database (contoh cpuser_gtt): " db;  set_env DB_DATABASE "$db"
-  read -rp "User database: " dbu;                      set_env DB_USERNAME "$dbu"
-  read -rsp "Password database: " dbp; echo;           set_env DB_PASSWORD "$dbp"
-  read -rp "Midtrans server key (kosongkan jika belum): " mk; [ -z "$mk" ] || set_env MIDTRANS_SERVER_KEY "$mk"
-  read -rp "Midtrans client key (kosongkan jika belum): " mc; [ -z "$mc" ] || set_env MIDTRANS_CLIENT_KEY "$mc"
-  read -rp "Midtrans produksi? [y/N]: " mp; [ "${mp:-n}" = "y" ] && set_env MIDTRANS_IS_PRODUCTION true || true
+  if [ "$NONINTERACTIVE" = 1 ]; then
+    [ -n "${DB_DATABASE:-}" ] && [ -n "${DB_USERNAME:-}" ] && [ -n "${DB_PASSWORD:-}" ] || die "DB_DATABASE, DB_USERNAME, DB_PASSWORD wajib diisi di $DEPLOY_ENV"
+    set_env APP_URL "${APP_URL:-https://gttcafe.my.id}"
+    set_env DB_DATABASE "$DB_DATABASE"; set_env DB_USERNAME "$DB_USERNAME"; set_env DB_PASSWORD "$DB_PASSWORD"
+    [ -z "${MIDTRANS_SERVER_KEY:-}" ] || set_env MIDTRANS_SERVER_KEY "$MIDTRANS_SERVER_KEY"
+    [ -z "${MIDTRANS_CLIENT_KEY:-}" ] || set_env MIDTRANS_CLIENT_KEY "$MIDTRANS_CLIENT_KEY"
+    [ "${MIDTRANS_IS_PRODUCTION:-false}" != "true" ] || set_env MIDTRANS_IS_PRODUCTION true
+  else
+    read -rp "URL situs [https://gttcafe.my.id]: " url; set_env APP_URL "${url:-https://gttcafe.my.id}"
+    read -rp "Nama database (contoh cpuser_gtt): " db;  set_env DB_DATABASE "$db"
+    read -rp "User database: " dbu;                      set_env DB_USERNAME "$dbu"
+    read -rsp "Password database: " dbp; echo;           set_env DB_PASSWORD "$dbp"
+    read -rp "Midtrans server key (kosongkan jika belum): " mk; [ -z "$mk" ] || set_env MIDTRANS_SERVER_KEY "$mk"
+    read -rp "Midtrans client key (kosongkan jika belum): " mc; [ -z "$mc" ] || set_env MIDTRANS_CLIENT_KEY "$mc"
+    read -rp "Midtrans produksi? [y/N]: " mp; [ "${mp:-n}" = "y" ] && set_env MIDTRANS_IS_PRODUCTION true || true
+  fi
   chmod 600 .env
 fi
 grep -q '^APP_KEY=.\+' .env || { say "Membuat APP_KEY"; "$PHP_BIN" artisan key:generate --force; }
@@ -72,7 +95,11 @@ say "Migrasi database"
 "$PHP_BIN" artisan migrate --force
 
 say "Akun Admin pertama"
-"$PHP_BIN" artisan admin:create --if-none
+if [ "$NONINTERACTIVE" = 1 ] && [ -n "${ADMIN_NIK:-}" ]; then
+  "$PHP_BIN" artisan admin:create --if-none --nik="$ADMIN_NIK" --name="${ADMIN_NAME:-Admin}"
+else
+  "$PHP_BIN" artisan admin:create --if-none
+fi
 
 say "Tautan storage"
 [ -d public/storage ] && [ ! -L public/storage ] && rm -rf public/storage
@@ -83,6 +110,20 @@ say "Cache konfigurasi dan tampilan"
 "$PHP_BIN" artisan optimize:clear
 "$PHP_BIN" artisan config:cache
 "$PHP_BIN" artisan view:cache
+
+# Opsi: arahkan public_html ke folder public aplikasi (bila Document Root tidak bisa diubah di cPanel)
+if [ "${LINK_PUBLIC:-0}" = "1" ]; then
+  HOME_DIR="${HOME:-$(cd ~ && pwd)}"
+  if [ -L "$HOME_DIR/public_html" ]; then
+    say "public_html sudah berupa tautan, dilewati"
+  else
+    say "Mengarahkan public_html ke $PWD/public"
+    mv "$HOME_DIR/public_html" "$HOME_DIR/public_html.bak.$(date +%Y%m%d%H%M%S)"
+    ln -s "$PWD/public" "$HOME_DIR/public_html"
+  fi
+fi
+
+if [ "$NONINTERACTIVE" = 1 ] && [ -f "$DEPLOY_ENV" ]; then rm -f "$DEPLOY_ENV"; echo "($DEPLOY_ENV dihapus karena berisi password)"; fi
 
 say "Selesai"
 echo "Pastikan di cPanel: domain mengarah ke folder 'public' dan PHP domain = 8.3+ (lihat docs/DEPLOY_CPANEL.md)."
