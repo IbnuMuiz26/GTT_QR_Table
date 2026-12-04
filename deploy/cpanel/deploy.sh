@@ -114,6 +114,12 @@ chmod -R ug+rwX storage bootstrap/cache
 say "Migrasi database"
 "$PHP_BIN" artisan migrate --force
 
+# Opsi: salin data dari database lama (mis. Neon) sekali jalan. Isi SOURCE_DB_URL di gtt_deploy.env; berkas itu dihapus setelah sukses.
+if [ -n "${SOURCE_DB_URL:-}" ]; then
+  say "Impor data dari database sumber"
+  SOURCE_DB_URL="$SOURCE_DB_URL" "$PHP_BIN" artisan data:import --force
+fi
+
 say "Akun Admin pertama"
 if [ "$NONINTERACTIVE" = 1 ] && [ -n "${ADMIN_NIK:-}" ]; then
   "$PHP_BIN" artisan admin:create --if-none --nik="$ADMIN_NIK" --name="${ADMIN_NAME:-Admin}"
