@@ -148,11 +148,11 @@ class WhatsApp
         }
     }
 
-    /** Baris struk (lebar COLS karakter), sama isinya dengan staff/print */
-    public static function receiptLines(Order $o): array
+    /** Baris struk (lebar COLS karakter, atau $width untuk printer termal 58mm=32 / 80mm=48), sama isinya dengan staff/print */
+    public static function receiptLines(Order $o, ?int $width = null): array
     {
         $o->loadMissing('items', 'table', 'cashier');
-        $W = self::COLS;
+        $W = $width ?: self::COLS;
         $a = fn ($s) => Str::ascii((string) $s);
         $rp = fn ($n) => number_format((float) $n, 0, ',', '.');
         $center = fn ($s) => array_map(fn ($l) => str_pad($l, $W, ' ', STR_PAD_BOTH), explode("\n", wordwrap($a($s), $W, "\n", true)));
