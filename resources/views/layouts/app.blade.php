@@ -56,6 +56,7 @@
     'more' => '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>',
     'gear' => '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.5 2 3.4 2.3-1c.6.5 1.3.9 2 1.2L10 21h4l.4-2.7c.7-.3 1.4-.7 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>',
     'wa' => '<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.9A8 8 0 1 1 21 12z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.3-1.8-.9-.9.7c-.9-.4-1.6-1.1-2-2l.7-.9-.9-1.8z"/>',
+    'sliders' => '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="17" r="2" fill="currentColor"/>',
     'bell' => '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
   ];
 
@@ -64,21 +65,21 @@
 
   // 'min' = grade minimal: 3 Kasir, 4 Staff, 5 Admin
   $allNavItems = [
-    ['key'=>'pesanan','icon'=>'pesanan','label'=>'Pesanan','routeName'=>'staff.orders','url'=>route('staff.orders')],
+    ['key'=>'pesanan','icon'=>'pesanan','label'=>'Antrean','routeName'=>'staff.orders','url'=>route('staff.orders')],
     ['key'=>'kalkulator','icon'=>'kalkulator','label'=>'Kalkulator','action'=>'kalkulator'],
     ['key'=>'meja','icon'=>'meja','label'=>'Meja & QR','routeName'=>'admin.tables','url'=>route('admin.tables'),'min'=>4],
     ['key'=>'menu','icon'=>'menu','label'=>'Menu','routeName'=>'admin.menus','url'=>route('admin.menus'),'min'=>4],
     ['key'=>'laporan','icon'=>'laporan','label'=>'Laporan','routeName'=>'staff.laporan','url'=>route('staff.laporan'),'min'=>4],
     ['key'=>'reprint','icon'=>'print','label'=>'Reprint','action'=>'reprint'],
-    ['key'=>'clerek','icon'=>'clerek','label'=>'Clerek','action'=>'clerek'],
+    ['key'=>'clerek','icon'=>'clerek','label'=>'Tutup Shift','action'=>'clerek'],
     ['key'=>'histori','icon'=>'histori','label'=>'Pesanan Selesai','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
-    ['key'=>'setelan','icon'=>'gear','label'=>$grade >= 4 ? 'Setelan Perangkat' : 'Pengaturan','action'=>'setelan'],
-    ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
+    ['key'=>'setelan','icon'=>'sliders','label'=>'Konfigurasi','action'=>'setelan'],
+    ['key'=>'kodevoid','icon'=>'void','label'=>'Otorisasi Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
     ['key'=>'toko','icon'=>'toko','label'=>'Toko','routeName'=>'admin.toko','url'=>route('admin.toko'),'min'=>5,'owner'=>true],
     ['key'=>'karyawan','icon'=>'karyawan','label'=>'Karyawan','routeName'=>'admin.karyawan','url'=>route('admin.karyawan'),'min'=>4],
     ['key'=>'pengaturan','icon'=>'gear','label'=>'Pengaturan','routeName'=>'admin.pengaturan','url'=>route('admin.pengaturan'),'min'=>4],
     ['key'=>'wa','icon'=>'wa','label'=>'Atur WA','routeName'=>'admin.wa','url'=>route('admin.wa'),'min'=>4],
-    ['key'=>'kirimnotif','icon'=>'bell','label'=>'Kirim Notifikasi','action'=>'notif','min'=>4],
+    ['key'=>'kirimnotif','icon'=>'bell','label'=>'Pengumuman','action'=>'notif','min'=>4],
   ];
   $allNavItems = array_values(array_filter($allNavItems, fn ($i) => $grade >= ($i['min'] ?? 3) && (empty($i['owner']) || auth()->user()->isOwner())));
   $activeStoreCode = \App\Support\CurrentStore::code();
@@ -203,7 +204,7 @@
   <div x-show="setelanOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800 max-h-[90vh] overflow-y-auto" @click.outside="setelanOpen=false">
       <button @click="setelanOpen=false" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
-      <h2 class="font-bold mb-3">Pengaturan</h2>
+      <h2 class="font-bold mb-3">Konfigurasi</h2>
       <div class="space-y-2">
         <button type="button" data-autoprint-toggle class="w-full bg-slate-200 rounded px-3 py-2.5 text-sm text-left">Print otomatis pesanan baru: Mati</button>
         <button type="button" data-sound-toggle class="w-full bg-slate-200 rounded px-3 py-2.5 text-sm text-left">Suara pesanan: Mati</button>
