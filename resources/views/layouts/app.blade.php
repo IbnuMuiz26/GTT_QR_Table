@@ -65,21 +65,21 @@
 
   // 'min' = grade minimal: 3 Kasir, 4 Staff, 5 Admin
   $allNavItems = [
-    ['key'=>'pesanan','icon'=>'pesanan','label'=>'Antrean','routeName'=>'staff.orders','url'=>route('staff.orders')],
+    ['key'=>'pesanan','icon'=>'pesanan','label'=>'Pesanan','routeName'=>'staff.orders','url'=>route('staff.orders')],
     ['key'=>'kalkulator','icon'=>'kalkulator','label'=>'Kalkulator','action'=>'kalkulator'],
     ['key'=>'meja','icon'=>'meja','label'=>'Meja & QR','routeName'=>'admin.tables','url'=>route('admin.tables'),'min'=>4],
     ['key'=>'menu','icon'=>'menu','label'=>'Menu','routeName'=>'admin.menus','url'=>route('admin.menus'),'min'=>4],
     ['key'=>'laporan','icon'=>'laporan','label'=>'Laporan','routeName'=>'staff.laporan','url'=>route('staff.laporan'),'min'=>4],
     ['key'=>'reprint','icon'=>'print','label'=>'Reprint','action'=>'reprint'],
-    ['key'=>'clerek','icon'=>'clerek','label'=>'Tutup Shift','action'=>'clerek'],
+    ['key'=>'clerek','icon'=>'clerek','label'=>'Clerek','action'=>'clerek'],
     ['key'=>'histori','icon'=>'histori','label'=>'Pesanan Selesai','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
     ['key'=>'setelan','icon'=>'sliders','label'=>'Konfigurasi','action'=>'setelan'],
-    ['key'=>'kodevoid','icon'=>'void','label'=>'Otorisasi Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
+    ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
     ['key'=>'toko','icon'=>'toko','label'=>'Toko','routeName'=>'admin.toko','url'=>route('admin.toko'),'min'=>5,'owner'=>true],
     ['key'=>'karyawan','icon'=>'karyawan','label'=>'Karyawan','routeName'=>'admin.karyawan','url'=>route('admin.karyawan'),'min'=>4],
     ['key'=>'pengaturan','icon'=>'gear','label'=>'Pengaturan','routeName'=>'admin.pengaturan','url'=>route('admin.pengaturan'),'min'=>4],
     ['key'=>'wa','icon'=>'wa','label'=>'Atur WA','routeName'=>'admin.wa','url'=>route('admin.wa'),'min'=>4],
-    ['key'=>'kirimnotif','icon'=>'bell','label'=>'Pengumuman','action'=>'notif','min'=>4],
+    ['key'=>'kirimnotif','icon'=>'bell','label'=>'Kirim Notifikasi','action'=>'notif','min'=>4],
   ];
   $allNavItems = array_values(array_filter($allNavItems, fn ($i) => $grade >= ($i['min'] ?? 3) && (empty($i['owner']) || auth()->user()->isOwner())));
   $activeStoreCode = \App\Support\CurrentStore::code();
