@@ -61,6 +61,7 @@
   function apply(code) {
     kode.value = code || '';
     btn.disabled = !code;
+    document.dispatchEvent(new Event('gtt-kode'));
   }
   function say(t, cls) { msg.textContent = t; msg.className = 'text-xs mt-1 min-h-[1rem] ' + (cls || 'text-gray-500'); }
   async function cek(v) {
@@ -102,7 +103,7 @@
 
   async function lookup() {
     const v = nik.value.trim();
-    if (v.length !== 8) { last = ''; reset(); return; }
+    if (v.length !== 8 || !kode.value) { last = ''; reset(); return; }
     if (v === last) return;
     last = v;
     if (ctl) ctl.abort();
@@ -113,7 +114,7 @@
       const r = await fetch(url, {
         method: 'POST',
         headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': document.querySelector('input[name=_token]').value },
-        body: new URLSearchParams({ nik: v }),
+        body: new URLSearchParams({ nik: v, kode: kode.value }),
         signal: ctl.signal,
       });
       if (!r.ok) throw new Error('http');
@@ -127,6 +128,7 @@
   }
 
   nik.addEventListener('input', () => { if (nik.value.length === 8) lookup(); else { last = ''; reset(); } });
+  document.addEventListener('gtt-kode', () => { last = ''; lookup(); });
   nik.addEventListener('blur', lookup);
   nik.addEventListener('change', lookup);
   if (nik.value.length === 8) lookup();

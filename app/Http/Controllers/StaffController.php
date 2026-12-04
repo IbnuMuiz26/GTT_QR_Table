@@ -17,7 +17,7 @@ use App\Support\VoidCode;
 class StaffController extends Controller {
     /** Cek QRIS yang sedang aktif ke Midtrans (dibatasi tiap 15 detik) supaya pesanan lunas tetap masuk antrean walau webhook belum terpasang. */
     private function reconcileQris(): void {
-        if (!Cache::add('reconcile-qris', 1, 15)) return;
+        if (!Cache::add('reconcile-qris:' . \App\Support\CurrentStore::id(), 1, 15)) return;
         $pay = app(PaymentController::class);
         Order::where('payment_status', 'unpaid')->where('payment_method', 'qris')
             ->whereNotNull('midtrans_order_id')->where('payment_expires_at', '>=', now()->subMinutes(5))
@@ -26,7 +26,7 @@ class StaffController extends Controller {
     }
     /** Hapus pesanan belum bayar (dicek tiap menit saat halaman kasir dibuka, tanpa cron): QRIS lewat 15 menit, bayar-di-kasir lewat 24 jam. Yang ternyata sudah dibayar QRIS dilunasi, bukan dihapus. */
     private function purgeStaleUnpaid(): void {
-        if (!Cache::add('purge-unpaid', 1, 60)) return;
+        if (!Cache::add('purge-unpaid:' . \App\Support\CurrentStore::id(), 1, 60)) return;
         $pay = app(PaymentController::class);
         $stale = Order::where('payment_status', 'unpaid')->where(fn ($w) => $w
             ->where('created_at', '<', now()->subHours(24))

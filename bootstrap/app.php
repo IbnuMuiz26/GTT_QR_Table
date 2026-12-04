@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'grade' => \App\Http\Middleware\GradeMiddleware::class,
             'store.route' => \App\Http\Middleware\StoreFromRoute::class,
         ]);
+        $middleware->appendToGroup('web', \App\Http\Middleware\ActiveStoreOnly::class);
         $middleware->validateCsrfTokens(except: ["midtrans/notification"]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

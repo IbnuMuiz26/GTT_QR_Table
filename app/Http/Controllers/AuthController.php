@@ -71,8 +71,11 @@ class AuthController extends Controller {
         $headers = ['Cache-Control' => 'no-store'];
         $nik = (string) $r->input('nik');
         if (!preg_match('/^\d{8}$/', $nik)) return response()->json(['found' => false], 200, $headers);
+        // Hanya akun toko yang kodenya valid (atau Admin semua toko) yang ditemukan; akun toko lain tidak dibuka.
+        $store = \App\Models\Store::byCode($r->input('kode'));
+        if (!$store || !$store->is_active) return response()->json(['found' => false], 200, $headers);
         $u = \App\Models\User::where('email', $nik)->first();
-        if (!$u) return response()->json(['found' => false], 200, $headers);
+        if (!$u || (!$u->isOwner() && (int) $u->store_id !== (int) $store->id)) return response()->json(['found' => false], 200, $headers);
         return response()->json(['found' => true, 'name' => $u->name, 'grade' => (int) $u->grade], 200, $headers);
     }
     /** Cek kode toko saat diketik di halaman login (hanya valid/tidak + nama toko). */
