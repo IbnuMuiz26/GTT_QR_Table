@@ -286,8 +286,7 @@ class AdminController extends Controller {
             'name' => 'required|max:80', 'nik' => 'required|digits:8|unique:users,email,' . $karyawan->id,
             'password' => 'nullable|digits:6', 'grade' => $this->gradeRule(),
         ], $this->karyawanMessages());
-        // Staff tidak boleh mengubah grade-nya sendiri
-        if (!$r->user()->isOwner() && $karyawan->id === $r->user()->id) $data['grade'] = (int) $karyawan->grade;
+        if ($err = $this->lastHolderError($karyawan, (int) $data['grade'])) return back()->withErrors(['karyawan' => $err])->withInput();
         $update = [
             'name' => $data['name'], 'email' => $data['nik'], 'grade' => $data['grade'],
             'role' => $data['grade'] == 3 ? 'karyawan' : 'admin',
@@ -308,8 +307,24 @@ class AdminController extends Controller {
             'password.digits' => 'Password harus 6 digit angka',
         ];
     }
+    /**
+     * Cegah akun kunci: tiap toko wajib punya minimal 1 Staff (grade 4) dan harus ada minimal 1 Admin (grade 5).
+     * $newGrade = grade baru bila diubah, null bila akun dihapus.
+     */
+    private function lastHolderError(User $u, ?int $newGrade): ?string {
+        $g = (int) $u->grade;
+        if ($newGrade === $g) return null;
+        if ($g === 4 && User::where('grade', 4)->where('store_id', $u->store_id)->where('id', '!=', $u->id)->doesntExist()) {
+            return 'Toko harus punya minimal 1 Staff (Grade 4). Tambahkan Staff lain dulu.';
+        }
+        if ($g >= 5 && User::where('grade', '>=', 5)->where('id', '!=', $u->id)->doesntExist()) {
+            return 'Harus ada minimal 1 Admin (Grade 5). Tambahkan Admin lain dulu.';
+        }
+        return null;
+    }
     public function karyawanDestroy(User $karyawan) {
         abort_unless($this->canManageUser($karyawan), 403);
+        if ($err = $this->lastHolderError($karyawan, null)) return back()->withErrors(['karyawan' => $err]);
         if ($karyawan->id === auth()->id()) {
             return back()->withErrors(['karyawan' => 'Tidak bisa menghapus akun sendiri yang sedang login.']);
         }

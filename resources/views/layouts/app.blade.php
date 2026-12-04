@@ -75,7 +75,7 @@
     ['key'=>'toko','icon'=>'meja','label'=>'Toko','routeName'=>'admin.toko','url'=>route('admin.toko'),'min'=>5,'owner'=>true],
     ['key'=>'karyawan','icon'=>'karyawan','label'=>'Karyawan','routeName'=>'admin.karyawan','url'=>route('admin.karyawan'),'min'=>4],
     ['key'=>'pengaturan','icon'=>'gear','label'=>'Pengaturan','routeName'=>'admin.pengaturan','url'=>route('admin.pengaturan'),'min'=>4],
-    ['key'=>'wa','icon'=>'wa','label'=>'Atur WA','routeName'=>'admin.wa','url'=>route('admin.wa'),'min'=>5],
+    ['key'=>'wa','icon'=>'wa','label'=>'Atur WA','routeName'=>'admin.wa','url'=>route('admin.wa'),'min'=>4],
     ['key'=>'kirimnotif','icon'=>'bell','label'=>'Kirim Notifikasi','action'=>'notif','min'=>4],
   ];
   $allNavItems = array_values(array_filter($allNavItems, fn ($i) => $grade >= ($i['min'] ?? 3) && (empty($i['owner']) || auth()->user()->isOwner())));

@@ -12,19 +12,16 @@ class Setting extends Model {
     /** Kunci yang berlaku untuk semua toko (tidak diberi awalan toko). */
     private const GLOBAL_KEYS = ['store_code'];
 
-    /** Setelan per toko disimpan dengan kunci "s{id}:{kunci}". Kunci polos = nilai bawaan bersama (cadangan). */
+    /** Setelan per toko disimpan dengan kunci "s{id}:{kunci}". Kunci polos dipakai bila tidak ada toko aktif (login, konsol). */
     private static function storeKey($key): string {
         $sid = CurrentStore::id();
         return ($sid && !in_array($key, self::GLOBAL_KEYS, true)) ? "s{$sid}:{$key}" : (string) $key;
     }
 
     public static function get($key, $default = null) {
-        $own = static::storeKey($key);
-        if ($own !== $key) {
-            $row = static::find($own);
-            if ($row) return $row->value !== null && $row->value !== '' ? $row->value : $default;
-        }
-        $row = static::find($key);
+        // Ada toko aktif: hanya baca setelan toko itu (toko baru mulai dari bawaan, token WA tidak terbagi antar toko).
+        // Tanpa toko (halaman login, konsol): kunci polos.
+        $row = static::find(static::storeKey($key));
         return $row && $row->value !== null && $row->value !== '' ? $row->value : $default;
     }
     public static function set($key, $value) {

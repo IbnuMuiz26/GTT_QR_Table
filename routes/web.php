@@ -86,16 +86,16 @@ Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('adm
     Route::delete('/karyawan/{karyawan}', [AdminController::class, 'karyawanDestroy'])->name('karyawan.destroy');
     Route::get('/pengaturan', [AdminController::class, 'pengaturanForm'])->name('pengaturan');
     Route::post('/pengaturan', [AdminController::class, 'pengaturanUpdate'])->name('pengaturan.update');
+    Route::get('/wa', [WaController::class, 'form'])->name('wa');
+    Route::post('/wa', [WaController::class, 'update'])->name('wa.update');
+    Route::post('/wa/test', [WaController::class, 'test'])->name('wa.test');
 });
 
-// Khusus Admin (grade 5, semua toko): kelola toko dan WhatsApp
+// Khusus Admin (grade 5, semua toko): kelola toko (dan membuat akun Admin, di menu Karyawan)
 Route::middleware(['auth', 'role:admin', 'grade:5'])->prefix('admin')->name('admin.')->group(function () {
     // Toko (Admin grade 5)
     Route::get('/toko', [\App\Http\Controllers\StoreController::class, 'index'])->name('toko');
     Route::post('/toko', [\App\Http\Controllers\StoreController::class, 'store'])->name('toko.store');
     Route::put('/toko/{store}', [\App\Http\Controllers\StoreController::class, 'update'])->name('toko.update');
     Route::post('/toko/{store}/masuk', [\App\Http\Controllers\StoreController::class, 'enter'])->name('toko.enter');
-    Route::get('/wa', [WaController::class, 'form'])->name('wa');
-    Route::post('/wa', [WaController::class, 'update'])->name('wa.update');
-    Route::post('/wa/test', [WaController::class, 'test'])->name('wa.test');
 });
