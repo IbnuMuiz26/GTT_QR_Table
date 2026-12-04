@@ -62,10 +62,11 @@ class StaffController extends Controller {
         $this->reconcileQris();
         $this->purgeStaleUnpaid();
         // Satu query untuk tiga angka (sebelumnya tiga query tiap polling).
+        // CASE WHEN (bukan FILTER) supaya jalan di SQLite, PostgreSQL, dan MySQL/MariaDB.
         $agg = Order::query()->selectRaw(
-            "count(*) filter (where status = 'pending' and payment_status = 'paid') as pending,
-             count(*) filter (where status = 'pending' and payment_status = 'unpaid' and (payment_method is null or payment_method <> 'cash' or created_at >= ?)) as unpaid,
-             max(paid_at) filter (where payment_status = 'paid') as latest",
+            "coalesce(sum(case when status = 'pending' and payment_status = 'paid' then 1 else 0 end), 0) as pending,
+             coalesce(sum(case when status = 'pending' and payment_status = 'unpaid' and (payment_method is null or payment_method <> 'cash' or created_at >= ?) then 1 else 0 end), 0) as unpaid,
+             max(case when payment_status = 'paid' then paid_at end) as latest",
             [now()->subMinutes(15)]
         )->first();
         $data = [
