@@ -1,9 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Pesanan Masuk')
 @section('content')
-<div class="flex justify-end mb-2">
-  <button type="button" data-sound-toggle class="text-xs bg-slate-200 text-slate-700 px-3 py-1.5 rounded">Suara pesanan: Mati</button>
-</div>
 <h1 class="text-xl font-bold mb-2">Pesanan Masuk</h1>
 <div x-data="orderSearch()">
   <div class="flex gap-2 mb-3">

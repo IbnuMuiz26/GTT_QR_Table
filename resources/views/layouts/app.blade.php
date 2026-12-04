@@ -46,6 +46,7 @@
     'clerek' => '<rect x="4" y="7" width="16" height="11" rx="2"/><path d="M4 10h16"/><circle cx="16" cy="14" r="1.3"/>',
     'done' => '<circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4"/>',
     'meja' => '<rect x="3" y="6" width="18" height="3" rx="1"/><line x1="6" y1="9" x2="6" y2="19"/><line x1="18" y1="9" x2="18" y2="19"/>',
+    'toko' => '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9c0 1.7 1.3 3 2.7 3S9.3 10.7 9.3 9c0 1.7 1.3 3 2.7 3s2.7-1.3 2.7-3c0 1.7 1.3 3 2.7 3S20 10.7 20 9"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/>',
     'menu' => '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 4v4l3-2 3 2V4"/>',
     'laporan' => '<line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="8"/><line x1="18" y1="20" x2="18" y2="14"/><line x1="4" y1="20" x2="20" y2="20"/>',
     'qr' => '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="18" width="2" height="2"/>',
@@ -73,7 +74,7 @@
     ['key'=>'histori','icon'=>'histori','label'=>'Pesanan Selesai','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
     ['key'=>'setelan','icon'=>'gear','label'=>$grade >= 4 ? 'Setelan Perangkat' : 'Pengaturan','action'=>'setelan'],
     ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
-    ['key'=>'toko','icon'=>'meja','label'=>'Toko','routeName'=>'admin.toko','url'=>route('admin.toko'),'min'=>5,'owner'=>true],
+    ['key'=>'toko','icon'=>'toko','label'=>'Toko','routeName'=>'admin.toko','url'=>route('admin.toko'),'min'=>5,'owner'=>true],
     ['key'=>'karyawan','icon'=>'karyawan','label'=>'Karyawan','routeName'=>'admin.karyawan','url'=>route('admin.karyawan'),'min'=>4],
     ['key'=>'pengaturan','icon'=>'gear','label'=>'Pengaturan','routeName'=>'admin.pengaturan','url'=>route('admin.pengaturan'),'min'=>4],
     ['key'=>'wa','icon'=>'wa','label'=>'Atur WA','routeName'=>'admin.wa','url'=>route('admin.wa'),'min'=>4],
@@ -154,7 +155,6 @@
         </button>
         <div x-show="settingsOpen" @click.outside="settingsOpen = false" x-cloak
              class="absolute right-0 mt-2 bg-white text-slate-800 rounded-lg shadow-lg p-2 w-40 z-50 space-y-2">
-          <button type="button" data-sound-toggle data-short class="w-full bg-slate-200 rounded px-3 py-2 text-sm">Suara: Mati</button>
           <button type="button" data-install-btn style="display:none" class="w-full bg-slate-800 text-white rounded px-3 py-2 text-sm">Pasang Aplikasi</button>
           <button onclick="location.reload()" class="w-full bg-slate-200 rounded px-3 py-2 text-sm">Refresh</button>
           <form method="POST" action="{{ route('logout') }}">
