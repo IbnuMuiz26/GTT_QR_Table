@@ -1,20 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Pengaturan')
 @section('content')
-<h1 class="text-xl font-bold mb-2">Pengaturan</h1>
-<div class="bg-white rounded-lg shadow p-4 mb-4 max-w-md">
-  <div class="flex items-start justify-between gap-3">
-    <div class="min-w-0">
-      <p class="text-xs text-gray-500">Pengaturan ini berlaku untuk toko</p>
-      <p class="font-bold text-lg leading-tight"><span class="font-mono tracking-widest">{{ $store?->code ?? '-' }}</span></p>
-      <p class="text-sm text-gray-600 truncate">{{ $store?->name }}</p>
-    </div>
-    @if(auth()->user()->isOwner())
-    <a href="{{ route('admin.toko') }}" class="shrink-0 border rounded px-3 py-1.5 text-sm font-semibold">Menu Toko</a>
-    @endif
-  </div>
-  <p class="text-xs text-gray-500 mt-2">Nama, alamat, kontak, tema, QRIS, void, dan suara dipisah per toko. Kode toko dan toko baru diatur di menu Toko{{ auth()->user()->isOwner() ? '' : ' oleh pemilik' }}.</p>
-</div>
+<h1 class="text-xl font-bold mb-3">Pengaturan</h1>
 <form method="POST" action="{{ route('admin.pengaturan.update') }}" enctype="multipart/form-data" class="space-y-4 max-w-md" x-data="{ mode: '{{ $mode }}' }">
   @csrf
 
