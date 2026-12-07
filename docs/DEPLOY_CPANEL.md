@@ -64,3 +64,7 @@ cd ~/gtt_app && bash deploy/cpanel/deploy.sh --pull
 - **Composer gagal karena versi PHP**: jalankan `COMPOSER_FLAGS="--ignore-platform-req=php" bash deploy/cpanel/deploy.sh` hanya bila pesannya soal batas versi PHP.
 - **Memori composer habis**: jalankan `COMPOSER_MEMORY_LIMIT=-1 bash deploy/cpanel/deploy.sh`.
 - **`.env` berubah tapi tidak terbaca**: jalankan `php artisan config:clear` lalu `php artisan config:cache`.
+
+## public_html berupa folder asli (tanpa symlink)
+
+Jika hosting tidak menjalankan PHP lewat symlink: buat `public_html` sebagai folder, salin isi `public/` ke dalamnya, lalu ubah `__DIR__.'/../` di `index.php` menjadi path absolut app. Setelah itu `deploy.sh` otomatis menyalin ulang `public/` tiap deploy (dan memperbaiki `index.php` serta tautan `storage`) selama `index.php` di `public_html` sudah menunjuk ke folder app ini. Jangan pakai `LINK_PUBLIC=1` pada setup ini.

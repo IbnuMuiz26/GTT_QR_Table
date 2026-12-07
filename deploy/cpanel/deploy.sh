@@ -149,6 +149,17 @@ if [ "${LINK_PUBLIC:-0}" = "1" ]; then
   fi
 fi
 
+# public_html berupa folder asli (bukan tautan) yang index.php-nya sudah mengarah ke app ini:
+# salin ulang isi public/ tiap deploy, lalu perbaiki path index.php dan tautan storage.
+PH="${HOME:-$(cd ~ && pwd)}/public_html"
+if [ ! -L "$PH" ] && [ -f "$PH/index.php" ] && grep -qF "$PWD/vendor/autoload.php" "$PH/index.php"; then
+  say "Menyalin public/ ke $PH"
+  cp -a public/. "$PH"/
+  sed -i "s#__DIR__\.'/\.\./#'$PWD/#g" "$PH/index.php"
+  mkdir -p storage/app/public
+  if [ -L "$PH/storage" ] || [ ! -e "$PH/storage" ]; then ln -sfn "$PWD/storage/app/public" "$PH/storage"; fi
+fi
+
 if [ "$NONINTERACTIVE" = 1 ] && [ -f "$DEPLOY_ENV" ]; then rm -f "$DEPLOY_ENV"; echo "($DEPLOY_ENV dihapus karena berisi password)"; fi
 
 say "Selesai"
