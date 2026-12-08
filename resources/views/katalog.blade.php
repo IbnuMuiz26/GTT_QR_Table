@@ -40,7 +40,8 @@ body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "DM Sans",system-ui
 .tabs button:first-child{margin-left:auto}.tabs button:last-child{margin-right:auto}
 .tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accentink)}
 .tabs button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-.grp{padding-top:.6rem}
+.grp{padding-top:.6rem;scroll-margin-top:4rem}
+.tabs{position:relative}
 .gh{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.4rem}
 .gh h2{display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap;font:700 1.45rem/1.1 "Bricolage Grotesque",sans-serif;margin:0;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px;text-underline-offset:6px}
 .gh h2 span{font:600 .72rem/1 "DM Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-decoration:none;display:inline-block}
@@ -89,7 +90,7 @@ body{margin:0}
 </div></nav>
 <main class="wrap" id="main">
 @forelse($groups as $cat => $list)
-<section class="grp" data-cat="{{ \Illuminate\Support\Str::slug($cat) }}" @if(!$loop->first) hidden @endif>
+<section class="grp" data-cat="{{ \Illuminate\Support\Str::slug($cat) }}" id="k-{{ \Illuminate\Support\Str::slug($cat) }}">
 <div class="gh"><h2>{{ $cat }}</h2><div class="arr"><button type="button" data-d="-1" aria-label="Geser kiri">&#8249;</button><button type="button" data-d="1" aria-label="Geser kanan">&#8250;</button></div></div>
 <div class="row" tabindex="0">
 @foreach($list as $m)
@@ -113,7 +114,6 @@ body{margin:0}
 (function(){
 // Satu kategori tampil sekali waktu; barisnya berputar tanpa ujung dan kartu di tengah membesar.
 var btns=document.querySelectorAll(".tabs button");
-var f=btns.length?btns[0].dataset.f:"";
 var rows=[].map.call(document.querySelectorAll(".grp"),function(g){
   var el=g.querySelector(".row");
   var r={g:g,el:el,items:[].slice.call(el.children),n:0,period:0,timer:0,raf:0};
@@ -145,13 +145,12 @@ function wrap(r){
 }
 function build(r){
   var list=r.items;
-  r.g.hidden=r.g.dataset.cat!==f;
   r.period=0;r.n=0;
   r.el.replaceChildren.apply(r.el,list);
   r.el.style.paddingInline="";r.el.style.justifyContent="";
-  if(r.g.hidden||!list.length)return list.length;
+  if(!list.length)return;
   list.forEach(function(c){c.style.transform="";});
-  if(list.length<2){r.el.style.justifyContent="center";pop(r);return list.length;}
+  if(list.length<2){r.el.style.justifyContent="center";pop(r);return;}
   // Satu set harus lebih lebar dari layar; menu yang sedikit diulang.
   var step=list[1].offsetLeft-list[0].offsetLeft;
   var reps=Math.max(1,Math.ceil((r.el.clientWidth+step)/(step*list.length)));
@@ -165,10 +164,8 @@ function build(r){
   r.n=set.length;r.period=all[r.n].offsetLeft-all[0].offsetLeft;
   r.el.scrollLeft=center(r,all[r.n]);
   pop(r);
-  return list.length;
 }
 function run(){
-  rows.forEach(function(r){r.g.hidden=false;});
   rows.forEach(build);
 }
 // Status buka/tutup menurut jam WIB; dilewati bila format jam tidak dikenali.
@@ -182,13 +179,30 @@ function status(){
   el.textContent=open?"Sedang buka":"Sedang tutup";el.classList.toggle("off",!open);el.hidden=false;
 }
 status();
-btns.forEach(function(b){b.addEventListener("click",function(){f=b.dataset.f;btns.forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});run();});});
+btns.forEach(function(b){b.addEventListener("click",function(){pilih=b.dataset.f;ikuti();document.getElementById("k-"+b.dataset.f).scrollIntoView({behavior:"smooth"});});});
 document.querySelectorAll(".arr button").forEach(function(b){b.addEventListener("click",function(){
   var el=b.closest(".grp").querySelector(".row"),c=el.children;if(c.length<2)return;
   el.scrollBy({left:(+b.dataset.d)*(c[1].offsetLeft-c[0].offsetLeft),behavior:"smooth"});
 });});
 var w=innerWidth;addEventListener("resize",function(){if(innerWidth!==w){w=innerWidth;run();}});
 run();
+// Semua kategori tersusun ke bawah; tab mengikuti bagian yang sedang dilihat.
+var aktif="",pilih="";
+// Pilihan tab dipertahankan sampai pengunjung menggeser sendiri (bagian bawah tak bisa naik sampai atas).
+["touchstart","wheel","keydown"].forEach(function(t){addEventListener(t,function(e){if(!e.target.closest||!e.target.closest(".tabs"))pilih="";},{passive:true});});
+function ikuti(){
+  var cur=rows.length?rows[0].g:null;
+  rows.forEach(function(r){if(r.g.getBoundingClientRect().top<innerHeight*0.4)cur=r.g;});
+  if(rows.length&&innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur=rows[rows.length-1].g;
+  var cat=pilih||(cur&&cur.dataset.cat);
+  if(!cat||cat===aktif)return;
+  aktif=cat;
+  btns.forEach(function(x){
+    var on=x.dataset.f===aktif;x.setAttribute("aria-pressed",on?"true":"false");
+    if(on)x.parentNode.scrollTo({left:x.offsetLeft-(x.parentNode.clientWidth-x.offsetWidth)/2,behavior:"smooth"});
+  });
+}
+addEventListener("scroll",ikuti,{passive:true});ikuti();
 })();
 </script>
 </body>
