@@ -12,10 +12,11 @@ Route::post('/login/toko', [AuthController::class, 'toko'])->middleware('throttl
 Route::post('/login/nama', [AuthController::class, 'lookup'])->middleware('throttle:login-lookup')->name('login.lookup');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::get('/menu', [\App\Http\Controllers\MenuBoardController::class, 'index'])->name('menuboard.index');
+Route::get('/katalog/{code?}', [\App\Http\Controllers\KatalogController::class, 'show'])->name('katalog');
+// Alamat lama halaman menu dialihkan ke /katalog
+Route::get('/menu/{kode?}', fn ($kode = null) => redirect()->route('katalog', ['code' => $kode]));
 Route::get('/menu-img/{menu}/{slot}', [PublicOrderController::class, 'menuImage'])->whereNumber('slot')->name('menu.image');
 Route::middleware(['store.route', 'throttle:300,1'])->group(function () {
-    Route::get('/menu/{kode}', [\App\Http\Controllers\MenuBoardController::class, 'show'])->name('menuboard.show');
     Route::get('/m/{token}', [PublicOrderController::class, 'menu'])->name('order.menu');
     Route::post('/m/{token}/ringkasan', [PublicOrderController::class, 'checkout'])->name('order.checkout');
     Route::get('/m/{token}/ringkasan', [PublicOrderController::class, 'summary'])->name('order.summary');
@@ -75,8 +76,6 @@ Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('adm
     Route::delete('/meja/{table}', [AdminController::class, 'tableDestroy'])->name('tables.destroy');
     Route::get('/qr', fn () => redirect()->route('admin.tables', ['tab' => 'qr']))->name('qr');
     Route::get('/qr/print', [AdminController::class, 'qrPrint'])->name('qr.print');
-    Route::get('/tampilan-menu', [\App\Http\Controllers\MenuBoardController::class, 'form'])->name('board');
-    Route::post('/tampilan-menu', [\App\Http\Controllers\MenuBoardController::class, 'update'])->name('board.update');
     Route::get('/menu', [AdminController::class, 'menus'])->name('menus');
     Route::post('/menu', [AdminController::class, 'menuStore'])->name('menus.store');
     Route::put('/menu/{menu}', [AdminController::class, 'menuUpdate'])->name('menus.update');
@@ -85,6 +84,9 @@ Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('adm
     Route::delete('/menu/addon-group/{group}', [AdminController::class, 'addonGroupDestroy'])->name('menus.addonGroup.destroy');
     Route::post('/menu/addon-group/{group}/option', [AdminController::class, 'addonOptionStore'])->name('menus.addonOption.store');
     Route::delete('/menu/addon-option/{option}', [AdminController::class, 'addonOptionDestroy'])->name('menus.addonOption.destroy');
+    Route::get('/halaman-menu', [\App\Http\Controllers\KatalogController::class, 'form'])->name('katalog.form');
+    Route::post('/halaman-menu', [\App\Http\Controllers\KatalogController::class, 'update'])->name('katalog.update');
+    Route::post('/halaman-menu/harga', [\App\Http\Controllers\KatalogController::class, 'toggleHarga'])->name('katalog.harga');
     Route::get('/karyawan', [AdminController::class, 'karyawan'])->name('karyawan');
     Route::post('/karyawan', [AdminController::class, 'karyawanStore'])->name('karyawan.store');
     Route::put('/karyawan/{karyawan}', [AdminController::class, 'karyawanUpdate'])->name('karyawan.update');
