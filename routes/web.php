@@ -12,6 +12,7 @@ Route::post('/login/toko', [AuthController::class, 'toko'])->middleware('throttl
 Route::post('/login/nama', [AuthController::class, 'lookup'])->middleware('throttle:login-lookup')->name('login.lookup');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+Route::get('/katalog/{code?}', [\App\Http\Controllers\KatalogController::class, 'show'])->name('katalog');
 Route::get('/menu-img/{menu}/{slot}', [PublicOrderController::class, 'menuImage'])->whereNumber('slot')->name('menu.image');
 Route::middleware(['store.route', 'throttle:300,1'])->group(function () {
     Route::get('/m/{token}', [PublicOrderController::class, 'menu'])->name('order.menu');
@@ -81,6 +82,8 @@ Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('adm
     Route::delete('/menu/addon-group/{group}', [AdminController::class, 'addonGroupDestroy'])->name('menus.addonGroup.destroy');
     Route::post('/menu/addon-group/{group}/option', [AdminController::class, 'addonOptionStore'])->name('menus.addonOption.store');
     Route::delete('/menu/addon-option/{option}', [AdminController::class, 'addonOptionDestroy'])->name('menus.addonOption.destroy');
+    Route::get('/halaman-menu', [\App\Http\Controllers\KatalogController::class, 'form'])->name('katalog.form');
+    Route::post('/halaman-menu', [\App\Http\Controllers\KatalogController::class, 'update'])->name('katalog.update');
     Route::get('/karyawan', [AdminController::class, 'karyawan'])->name('karyawan');
     Route::post('/karyawan', [AdminController::class, 'karyawanStore'])->name('karyawan.store');
     Route::put('/karyawan/{karyawan}', [AdminController::class, 'karyawanUpdate'])->name('karyawan.update');

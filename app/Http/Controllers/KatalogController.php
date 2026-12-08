@@ -1,0 +1,76 @@
+<?php
+namespace App\Http\Controllers;
+
+use App\Models\{Menu, Setting, Store};
+use App\Support\CurrentStore;
+use Illuminate\Http\Request;
+
+/** Halaman menu publik (tanpa keranjang/checkout) dan pengaturannya untuk Staff. */
+class KatalogController extends Controller
+{
+    private const KEYS = ['katalog_judul', 'katalog_tagline', 'katalog_jam', 'katalog_maps', 'katalog_ig', 'katalog_email', 'katalog_hashtag', 'katalog_info'];
+
+    /** Data halaman menu untuk toko aktif (dipakai halaman publik dan pratinjau). */
+    private function data(): array
+    {
+        $store = CurrentStore::store();
+        $andalan = array_filter(array_map('intval', explode(',', (string) Setting::get('katalog_andalan', ''))));
+        $menus = Menu::where('is_available', true)->orderBy('category')->get()
+            ->sortBy(fn ($m) => [$m->category, in_array($m->id, $andalan) ? 0 : 1, $m->name])->values();
+        return [
+            'store' => $store,
+            'judul' => Setting::get('katalog_judul', $store->name ?? 'Menu'),
+            'tagline' => Setting::get('katalog_tagline', ''),
+            'jam' => Setting::get('katalog_jam', ''),
+            'maps' => Setting::get('katalog_maps', ''),
+            'ig' => ltrim((string) Setting::get('katalog_ig', ''), '@'),
+            'email' => Setting::get('katalog_email', ''),
+            'hashtag' => Setting::get('katalog_hashtag', ''),
+            'info' => Setting::get('katalog_info', ''),
+            'andalan' => $andalan,
+            'groups' => $menus->groupBy('category'),
+            'count' => $menus->count(),
+            'min' => $menus->min('price'),
+        ];
+    }
+
+    public function show($code = null)
+    {
+        $store = $code
+            ? Store::where('code', strtoupper($code))->where('is_active', true)->firstOrFail()
+            : Store::where('is_active', true)->orderBy('id')->firstOrFail();
+        CurrentStore::set((int) $store->id);
+        abort_if(Setting::get('katalog_on', '1') === '0', 404);
+        return view('katalog', $this->data());
+    }
+
+    public function form()
+    {
+        $d = $this->data();
+        $d['on'] = Setting::get('katalog_on', '1') !== '0';
+        $d['menusAll'] = Menu::where('is_available', true)->orderBy('category')->orderBy('name')->get();
+        $d['url'] = route('katalog', ['code' => CurrentStore::code()]);
+        return view('admin.katalog', $d);
+    }
+
+    public function update(Request $r)
+    {
+        $d = $r->validate([
+            'katalog_judul' => 'nullable|string|max:80',
+            'katalog_tagline' => 'nullable|string|max:200',
+            'katalog_jam' => 'nullable|string|max:80',
+            'katalog_maps' => 'nullable|url|max:300',
+            'katalog_ig' => ['nullable', 'regex:/^@?[A-Za-z0-9._]{1,30}$/'],
+            'katalog_email' => 'nullable|email|max:120',
+            'katalog_hashtag' => 'nullable|string|max:60',
+            'katalog_info' => 'nullable|string|max:120',
+            'andalan' => 'nullable|array',
+            'andalan.*' => 'integer',
+        ]);
+        foreach (self::KEYS as $k) Setting::set($k, trim((string) ($d[$k] ?? '')));
+        Setting::set('katalog_on', $r->boolean('katalog_on') ? '1' : '0');
+        $ids = Menu::whereIn('id', $d['andalan'] ?? [])->pluck('id')->all();
+        Setting::set('katalog_andalan', implode(',', $ids));
+        return back()->with('ok', 'Halaman menu disimpan.');
+    }
+}
