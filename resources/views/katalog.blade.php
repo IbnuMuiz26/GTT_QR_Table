@@ -43,25 +43,22 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .arr button{width:2.3rem;height:2.3rem;border-radius:50%;border:1px solid var(--line);background:var(--band);color:var(--ink);font:700 1.3rem/1 "DM Sans",sans-serif;cursor:pointer}
 .arr button:hover{background:var(--accent);color:var(--accentink);border-color:var(--accent)}
 .arr button:focus-visible,.row:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.row{display:flex;align-items:flex-end;gap:.9rem;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;padding:6.4rem 16px 1.1rem;margin-inline:-16px;scrollbar-width:thin;scrollbar-color:var(--accent) transparent;-webkit-overflow-scrolling:touch}
-.card{flex:0 0 9.6rem;scroll-snap-align:start;position:relative;background:var(--card);border-radius:16px;padding:0 .75rem .9rem;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
-.card.lead{flex:0 0 13.5rem;background:var(--card2);padding:0 1rem 1.1rem}
+.row{position:relative;display:flex;align-items:flex-end;gap:.9rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:8rem 0 1.1rem;margin-inline:-16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.row::-webkit-scrollbar{display:none}
+.card{flex:0 0 11rem;scroll-snap-align:center;position:relative;background:var(--card);border-radius:16px;padding:0 .75rem .9rem;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;transform-origin:50% 100%;will-change:transform}
+.card.mid{background:var(--card2);box-shadow:0 12px 22px -12px var(--shadow);z-index:2}
 .ph{height:6.4rem;width:100%;margin-top:-3.2rem;display:flex;align-items:flex-end;justify-content:center}
-.lead .ph{height:10.4rem;margin-top:-5.6rem}
 .ph img{display:block;max-height:100%;max-width:90%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 10px 8px var(--shadow))}
 .bd{display:flex;flex-direction:column;align-items:center;gap:.3rem;padding-top:.7rem;flex:1;width:100%}
 .bd h3{font:700 1rem/1.2 "Bricolage Grotesque",sans-serif;margin:0;text-wrap:balance}
-.lead .bd h3{font-size:1.3rem}
 .bd p{margin:0;font-size:.82rem;line-height:1.4;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.lead .bd p{font-size:.9rem;-webkit-line-clamp:4}
 .tag{background:var(--accent);color:var(--accentink);font:700 .66rem/1 "DM Sans",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:.3rem .5rem;border-radius:4px}
-@@media(min-width:700px){.card{flex-basis:11rem}.card.lead{flex-basis:16rem}}
+@@media(min-width:700px){.card{flex-basis:13rem}}
 .empty{padding:3rem 0;color:var(--mute);text-align:center}
 footer{padding-top:2.5rem;color:var(--mute);font-size:.88rem}
-@@media(prefers-reduced-motion:no-preference){.row{scroll-behavior:smooth}.ph img{transition:transform .25s ease}.card:hover .ph img{transform:translateY(-4px) rotate(-2deg)}}
 .pr{margin-top:auto;padding-top:.45rem;font:800 1.05rem/1 "Bricolage Grotesque",sans-serif;color:var(--price);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
 .ph.flat{height:6.4rem;margin-top:-1.2rem;align-items:center}
-.lead .ph.flat{height:10.4rem;margin-top:-1.8rem}
 .ph.flat img{border-radius:14px;max-width:100%;filter:none;box-shadow:0 8px 14px -8px var(--shadow)}
 body{margin:0}
 </style>
@@ -70,7 +67,7 @@ body{margin:0}
 @php $rp = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.'); @endphp
 <nav class="bar" aria-label="Filter menu"><div class="wrap">
 <div class="brand">{{ $judul }}</div>
-<div class="tabs" role="group" aria-label="Kategori"><button type="button" data-f="all" aria-pressed="true">Semua</button>@foreach($groups as $cat => $list)<button type="button" data-f="{{ \Illuminate\Support\Str::slug($cat) }}" aria-pressed="false">{{ $cat }}</button>@endforeach</div>
+<div class="tabs" role="group" aria-label="Kategori">@foreach($groups as $cat => $list)<button type="button" data-f="{{ \Illuminate\Support\Str::slug($cat) }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $cat }}</button>@endforeach</div>
 <input class="q" id="q" type="search" placeholder="Cari menu" aria-label="Cari menu" autocomplete="off">
 </div></nav>
 <header class="top"><div class="wrap">
@@ -87,7 +84,7 @@ body{margin:0}
 </div></header>
 <main class="wrap" id="main">
 @forelse($groups as $cat => $list)
-<section class="grp" data-cat="{{ \Illuminate\Support\Str::slug($cat) }}">
+<section class="grp" data-cat="{{ \Illuminate\Support\Str::slug($cat) }}" @if(!$loop->first) hidden @endif>
 <div class="gh"><h2>{{ $cat }}</h2><div class="arr"><button type="button" data-d="-1" aria-label="Geser kiri">&#8249;</button><button type="button" data-d="1" aria-label="Geser kanan">&#8250;</button></div></div>
 <div class="row" tabindex="0">
 @foreach($list as $m)
@@ -96,7 +93,7 @@ body{margin:0}
   $cut = $file || ($m->image_url && isset($png[$m->id]));
   $src = $file ? '/img/katalog/' . $m->id . '.webp' : ($m->image_url ?: '/images/no-image.svg');
 @endphp
-<article class="card{{ $loop->first ? ' lead' : '' }}" data-name="{{ strtolower($m->name . ' ' . $m->description) }}">
+<article class="card" data-name="{{ strtolower($m->name . ' ' . $m->description) }}">
   <div class="ph{{ $cut ? '' : ' flat' }}"><img src="{{ $src }}" alt="{{ $m->name }}" loading="lazy" decoding="async"></div>
   <div class="bd">@if(in_array($m->id, $andalan))<span class="tag">Andalan</span>@endif<h3>{{ $m->name }}</h3>@if($m->description)<p>{{ $m->description }}</p>@endif @if($harga)<div class="pr">{{ $rp($m->price) }}</div>@endif</div>
 </article>
@@ -110,19 +107,77 @@ body{margin:0}
 <footer><div class="wrap">Menu dan ketersediaan dapat berubah sewaktu-waktu.</div></footer>
 <script>
 (function(){
-var f="all",q=document.getElementById("q"),btns=document.querySelectorAll(".tabs button");
-function run(){
-  var t=q.value.trim().toLowerCase(),shown=0;
-  document.querySelectorAll(".grp").forEach(function(g){
-    var ok=(f==="all"||g.dataset.cat===f),n=0;
-    g.querySelectorAll(".card").forEach(function(c){var m=ok&&(!t||c.dataset.name.indexOf(t)>-1);c.hidden=!m;if(m)n++;});
-    g.hidden=!n;shown+=n;
-  });
-  document.getElementById("empty").hidden=shown>0;
+// Satu kategori tampil sekali waktu; barisnya berputar tanpa ujung dan kartu di tengah membesar.
+var q=document.getElementById("q"),btns=document.querySelectorAll(".tabs button");
+var f=btns.length?btns[0].dataset.f:"";
+var rows=[].map.call(document.querySelectorAll(".grp"),function(g){
+  var el=g.querySelector(".row");
+  var r={g:g,el:el,items:[].slice.call(el.children),n:0,period:0,timer:0,raf:0};
+  el.addEventListener("scroll",function(){
+    cancelAnimationFrame(r.raf);r.raf=requestAnimationFrame(function(){pop(r)});
+    clearTimeout(r.timer);r.timer=setTimeout(function(){wrap(r)},120);
+  },{passive:true});
+  return r;
+});
+function center(r,c){return c.offsetLeft+c.offsetWidth/2-r.el.clientWidth/2;}
+function nearest(r){
+  var best=0,d=Infinity;
+  [].forEach.call(r.el.children,function(c,i){var x=Math.abs(center(r,c)-r.el.scrollLeft);if(x<d){d=x;best=i;}});
+  return best;
 }
-btns.forEach(function(b){b.addEventListener("click",function(){f=b.dataset.f;btns.forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});run();});});
+function pop(r){
+  var mid=nearest(r);
+  [].forEach.call(r.el.children,function(c,i){
+    var t=Math.max(0,1-Math.abs(center(r,c)-r.el.scrollLeft)/c.offsetWidth);
+    c.style.transform="scale("+(0.86+0.32*t).toFixed(3)+")";
+    c.classList.toggle("mid",i===mid);
+  });
+}
+// Setelah geseran berhenti, lompat (tak terlihat) kembali ke salinan tengah.
+function wrap(r){
+  if(!r.period)return;
+  var i=nearest(r),to=r.n+(i%r.n);
+  if(i!==to){r.el.scrollLeft+=(to-i)*(r.period/r.n);pop(r);}
+}
+function build(r){
+  var t=q.value.trim().toLowerCase();
+  var list=r.items.filter(function(c){return !t||c.dataset.name.indexOf(t)>-1;});
+  r.g.hidden=t?!list.length:r.g.dataset.cat!==f;
+  r.period=0;r.n=0;
+  r.el.replaceChildren.apply(r.el,list);
+  r.el.style.paddingInline="";r.el.style.justifyContent="";
+  if(r.g.hidden||!list.length)return list.length;
+  list.forEach(function(c){c.style.transform="";});
+  if(list.length<2){r.el.style.justifyContent="center";pop(r);return list.length;}
+  // Satu set harus lebih lebar dari layar; menu yang sedikit diulang.
+  var step=list[1].offsetLeft-list[0].offsetLeft;
+  var reps=Math.max(1,Math.ceil((r.el.clientWidth+step)/(step*list.length)));
+  var set=[];for(var k=0;k<reps;k++)set=set.concat(list);
+  var seen=[];
+  var all=set.concat(set,set).map(function(c,i){
+    if(i>=set.length&&i<set.length+list.length)return c;
+    var d=c.cloneNode(true);d.setAttribute("aria-hidden","true");return d;
+  });
+  r.el.replaceChildren.apply(r.el,all);
+  r.n=set.length;r.period=all[r.n].offsetLeft-all[0].offsetLeft;
+  r.el.scrollLeft=center(r,all[r.n]);
+  pop(r);
+  return list.length;
+}
+function run(){
+  var shown=0;
+  rows.forEach(function(r){r.g.hidden=false;});
+  rows.forEach(function(r){var n=build(r);if(!r.g.hidden)shown+=n;});
+  document.getElementById("empty").hidden=shown>0||!rows.length;
+}
+btns.forEach(function(b){b.addEventListener("click",function(){f=b.dataset.f;q.value="";btns.forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});run();});});
 q.addEventListener("input",run);
-document.querySelectorAll(".arr button").forEach(function(b){b.addEventListener("click",function(){var r=b.closest(".grp").querySelector(".row");r.scrollBy({left:(+b.dataset.d)*r.clientWidth*.8,behavior:"smooth"});});});
+document.querySelectorAll(".arr button").forEach(function(b){b.addEventListener("click",function(){
+  var el=b.closest(".grp").querySelector(".row"),c=el.children;if(c.length<2)return;
+  el.scrollBy({left:(+b.dataset.d)*(c[1].offsetLeft-c[0].offsetLeft),behavior:"smooth"});
+});});
+var w=innerWidth;addEventListener("resize",function(){if(innerWidth!==w){w=innerWidth;run();}});
+run();
 })();
 </script>
 </body>
