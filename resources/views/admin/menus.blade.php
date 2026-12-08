@@ -191,7 +191,8 @@
 
 <div class="max-w-3xl mx-auto px-2 sm:px-0">
 
-  <h1 class="text-xl font-bold mb-4">Menu</h1>
+  <h1 class="text-xl font-bold mb-3">Menu</h1>
+  @include('partials.katalog_tabs', ['aktif' => 'produk'])
 
   {{-- =========================
        TAMBAH MENU
@@ -217,11 +218,14 @@
 
         <div class="grid grid-cols-2 gap-2">
 
-          <input name="category"
-                 placeholder="Jenis / kategori"
-                 value="Makanan"
-                 class="w-full border rounded-lg p-2.5 text-sm"
-                 required>
+          <select name="category"
+                  aria-label="Section"
+                  class="w-full border rounded-lg p-2.5 text-sm bg-white"
+                  required>
+            <option value="">Pilih section</option>
+            @foreach($sections as $s)<option value="{{ $s }}">{{ $s }}</option>@endforeach
+            <option value="Lainnya">Lainnya</option>
+          </select>
 
           <input name="price"
                  type="number"
@@ -422,11 +426,15 @@
             {{-- JENIS + HARGA --}}
             <div class="grid grid-cols-2 gap-2">
 
-              <input name="category"
-                     value="{{ $m->category }}"
-                     placeholder="Jenis / kategori"
-                     class="w-full border rounded-lg p-2.5 text-sm"
-                     required>
+              @php $pilih = \App\Support\Katalog::sectionOf($m, $sections); @endphp
+              <select name="category"
+                      aria-label="Section"
+                      class="w-full border rounded-lg p-2.5 text-sm bg-white"
+                      required>
+                @foreach($sections as $s)<option value="{{ $s }}" @selected($pilih === $s)>{{ $s }}</option>@endforeach
+                {{-- Belum punya section: pertahankan kategori lama sampai dipilih. --}}
+                @if($pilih === 'Lainnya')<option value="{{ $m->category ?: 'Lainnya' }}" selected>{{ $m->category ?: 'Lainnya' }} (tanpa section)</option>@endif
+              </select>
 
               <input name="price"
                      type="number"

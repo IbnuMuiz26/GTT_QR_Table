@@ -33,7 +33,7 @@ class AdminController extends Controller {
         return view('admin.qr_print', ['tables' => $q->get()]);
     }
 
-    public function menus() { return view('admin.menus', ['menus' => Menu::with('addonGroups.options')->orderBy('category')->orderBy('name')->get()]); }
+    public function menus() { return view('admin.menus', ['menus' => Menu::with('addonGroups.options')->orderBy('category')->orderBy('name')->get(), 'sections' => \App\Support\Katalog::sections()]); }
     private function menuData(Request $r) {
         $d = $r->validate([
             'name' => 'required|max:80',

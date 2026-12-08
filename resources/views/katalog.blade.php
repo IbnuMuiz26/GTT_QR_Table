@@ -78,11 +78,11 @@ body{margin:0}
 @if($tagline)<p class="tagline">{{ $tagline }}</p>@endif
 @if($hashtag)<span class="hash">{{ $hashtag }}</span>@endif
 @if($jam)<div class="hours"><span>Buka {{ $jam }}</span><span class="status" id="status" data-jam="{{ $jam }}" hidden></span></div>@endif
-<div class="links">
-  @if($maps)<a class="main" href="{{ $maps }}" target="_blank" rel="noopener">Lihat lokasi</a>@endif
-  @if($ig)<a href="https://www.instagram.com/{{ $ig }}/" target="_blank" rel="noopener">&#64;{{ $ig }}</a>@endif
-  @if($email)<a href="mailto:{{ $email }}">{{ $email }}</a>@endif
-</div>
+@if($links)<div class="links">
+  @foreach($links as $l)
+  <a @class(['main' => $loop->first]) href="{{ $l['url'] }}" target="_blank" rel="noopener">{{ $l['label'] }}</a>
+  @endforeach
+</div>@endif
 @if($info)<p class="info">{{ $info }}</p>@endif
 </div></header>
 <nav class="bar" aria-label="Kategori menu"><div class="wrap">
@@ -96,8 +96,9 @@ body{margin:0}
 @foreach($list as $m)
 @php
   $file = file_exists(public_path('img/katalog/' . $m->id . '.webp'));
-  $cut = $file || ($m->image_url && isset($png[$m->id]));
-  $src = $file ? '/img/katalog/' . $m->id . '.webp' : ($m->image_url ?: '/images/no-image.svg');
+  $unggah = $m->image_url && isset($png[$m->id]); // PNG transparan unggahan menggantikan foto bawaan
+  $cut = $file || $unggah;
+  $src = $file && !$unggah ? '/img/katalog/' . $m->id . '.webp' : ($m->image_url ?: '/images/no-image.svg');
 @endphp
 <article class="card">
   <div class="ph{{ $cut ? '' : ' flat' }}"><img src="{{ $src }}" alt="{{ $m->name }}" loading="lazy" decoding="async"></div>
