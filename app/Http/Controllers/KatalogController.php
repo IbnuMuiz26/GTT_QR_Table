@@ -2,36 +2,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\{Menu, MenuImage, Setting, Store};
-use App\Support\CurrentStore;
+use App\Support\{CurrentStore, Katalog};
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** Halaman menu publik (tanpa keranjang/checkout) dan pengaturannya untuk Staff. */
 class KatalogController extends Controller
 {
-    private const URUTAN = ['Nasi & Pasta', 'Camilan', 'Kopi', 'Teh & Soda', 'Creamy & Smoothie'];
-
-    /** Pembagian menu per id (mengikuti foto di public/img/katalog), dipakai bila kategori menu belum salah satu dari URUTAN. */
-    private const PETA = [
-        'Nasi & Pasta' => [18, 19, 20, 29],
-        'Camilan' => [10, 11, 12, 13, 14, 15, 16, 17],
-        'Kopi' => [6, 25, 26, 28, 30, 31],
-        'Teh & Soda' => [5, 7, 8, 9, 27],
-        'Creamy & Smoothie' => [21, 22, 23, 24],
-    ];
-
-    private function kategori(Menu $m): string
-    {
-        if (in_array($m->category, self::URUTAN, true)) return $m->category;
-        foreach (self::PETA as $nama => $ids) if (in_array($m->id, $ids)) return $nama;
-        return 'Lainnya';
-    }
-
-    private const KEYS = ['katalog_judul', 'katalog_tagline', 'katalog_jam', 'katalog_maps', 'katalog_ig', 'katalog_email', 'katalog_hashtag', 'katalog_info'];
+    private const KEYS = ['katalog_judul', 'katalog_tagline', 'katalog_jam', 'katalog_hashtag', 'katalog_info'];
 
     /** Data halaman menu untuk toko aktif (dipakai halaman publik dan pratinjau). */
     private function data(): array
     {
         $store = CurrentStore::store();
+        $sections = Katalog::sections();
         $andalan = array_filter(array_map('intval', explode(',', (string) Setting::get('katalog_andalan', ''))));
         $menus = Menu::where('is_available', true)->orderBy('category')->get()
             ->sortBy(fn ($m) => [$m->category, in_array($m->id, $andalan) ? 0 : 1, $m->name])->values();
@@ -40,18 +24,17 @@ class KatalogController extends Controller
         return [
             'png' => $png,
             'store' => $store,
-            'judul' => Setting::get('katalog_judul', 'Gerobak Titik Temu'),
-            'tagline' => Setting::get('katalog_tagline', 'Coffee shop'),
-            'jam' => Setting::get('katalog_jam', '09.00 - 24.00 WIB'),
-            'maps' => Setting::get('katalog_maps', 'https://maps.app.goo.gl/q5fVFgdDW3EvwNnr9'),
-            'ig' => ltrim((string) Setting::get('katalog_ig', 'gerobaktitiktemu'), '@'),
-            'email' => Setting::get('katalog_email', 'gttclubs@gmail.com'),
-            'hashtag' => Setting::get('katalog_hashtag', '#BeBetterThanCommonPlace'),
-            'info' => Setting::get('katalog_info', ''),
+            'judul' => Setting::raw('katalog_judul', 'Gerobak Titik Temu') ?: ($store->name ?? 'Menu'),
+            'tagline' => Setting::raw('katalog_tagline', 'Coffee shop'),
+            'jam' => Setting::raw('katalog_jam', '09.00 - 24.00 WIB'),
+            'links' => Katalog::links(),
+            'hashtag' => Setting::raw('katalog_hashtag', '#BeBetterThanCommonPlace'),
+            'info' => Setting::raw('katalog_info', ''),
             'harga' => Setting::get('katalog_harga', '0') === '1',
             'andalan' => $andalan,
-            // Urutan tab tetap; kategori lain menyusul di belakang.
-            'groups' => $menus->groupBy(fn ($m) => $this->kategori($m))->sortBy(fn ($list, $cat) => ($i = array_search($cat, self::URUTAN, true)) === false ? count(self::URUTAN) : $i),
+            // Urutan mengikuti pengaturan Section; menu tanpa section tampil paling akhir.
+            'groups' => $menus->groupBy(fn ($m) => Katalog::sectionOf($m, $sections))
+                ->sortBy(fn ($list, $cat) => ($i = array_search($cat, $sections, true)) === false ? count($sections) : $i),
             'count' => $menus->count(),
             'min' => $menus->min('price'),
         ];
@@ -72,6 +55,10 @@ class KatalogController extends Controller
         $d = $this->data();
         $d['on'] = Setting::get('katalog_on', '1') !== '0';
         $d['menusAll'] = Menu::where('is_available', true)->orderBy('category')->orderBy('name')->get();
+        $d['tab'] = request('tab') === 'section' ? 'section' : 'header';
+        $d['sections'] = Katalog::sections();
+        $d['jumlah'] = Menu::all()->countBy(fn ($m) => Katalog::sectionOf($m, $d['sections']));
+        [$d['buka'], $d['tutup']] = Katalog::hours((string) $d['jam']);
         $d['url'] = route('katalog', ['code' => CurrentStore::code()]);
         return view('admin.katalog', $d);
     }
@@ -89,19 +76,55 @@ class KatalogController extends Controller
         $d = $r->validate([
             'katalog_judul' => 'nullable|string|max:80',
             'katalog_tagline' => 'nullable|string|max:200',
-            'katalog_jam' => 'nullable|string|max:80',
-            'katalog_maps' => 'nullable|url|max:300',
-            'katalog_ig' => ['nullable', 'regex:/^@?[A-Za-z0-9._]{1,30}$/'],
-            'katalog_email' => 'nullable|email|max:120',
+            'buka' => 'nullable|date_format:H:i|required_with:tutup',
+            'tutup' => 'nullable|date_format:H:i|required_with:buka',
             'katalog_hashtag' => 'nullable|string|max:60',
             'katalog_info' => 'nullable|string|max:120',
+            'links' => 'nullable|array|max:8',
+            'links.*.label' => 'nullable|string|max:40',
+            'links.*.url' => 'nullable|string|max:300',
             'andalan' => 'nullable|array',
             'andalan.*' => 'integer',
+        ], [
+            'buka.required_with' => 'Isi jam buka dan jam tutup (atau kosongkan keduanya).',
+            'tutup.required_with' => 'Isi jam buka dan jam tutup (atau kosongkan keduanya).',
+            'links.max' => 'Maksimal 8 link.',
         ]);
+
+        $links = [];
+        foreach ($d['links'] ?? [] as $row) {
+            $label = trim((string) ($row['label'] ?? ''));
+            $raw = trim((string) ($row['url'] ?? ''));
+            if ($label === '' && $raw === '') continue;
+            $url = Katalog::cleanUrl($raw);
+            if ($label === '' || !$url) {
+                return back()->withErrors(['links' => 'Link "' . ($label ?: $raw) . '" belum lengkap atau alamatnya tidak valid.'])->withInput();
+            }
+            $links[] = ['label' => $label, 'url' => $url];
+        }
+
+        $d['katalog_jam'] = empty($d['buka']) ? '' : str_replace(':', '.', $d['buka'] . ' - ' . $d['tutup']) . ' WIB';
         foreach (self::KEYS as $k) Setting::set($k, trim((string) ($d[$k] ?? '')));
+        Setting::set('katalog_links', json_encode($links, JSON_UNESCAPED_UNICODE));
         Setting::set('katalog_on', $r->boolean('katalog_on') ? '1' : '0');
         $ids = Menu::whereIn('id', $d['andalan'] ?? [])->pluck('id')->all();
         Setting::set('katalog_andalan', implode(',', $ids));
         return back()->with('ok', 'Halaman menu disimpan.');
+    }
+
+    public function sections(Request $r)
+    {
+        $d = $r->validate([
+            'sections' => 'nullable|array|max:20',
+            'sections.*.lama' => 'nullable|string|max:40',
+            'sections.*.nama' => 'required|string|max:40|distinct:ignore_case|not_in:' . Katalog::LAINNYA,
+        ], [
+            'sections.*.nama.required' => 'Nama section tidak boleh kosong.',
+            'sections.*.nama.distinct' => 'Nama section tidak boleh kembar.',
+            'sections.*.nama.not_in' => '"Lainnya" sudah dipakai untuk produk tanpa section.',
+            'sections.max' => 'Maksimal 20 section.',
+        ]);
+        DB::transaction(fn () => Katalog::saveSections(array_values($d['sections'] ?? [])));
+        return back()->with('ok', 'Section disimpan.');
     }
 }

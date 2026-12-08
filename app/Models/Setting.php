@@ -24,6 +24,11 @@ class Setting extends Model {
         $row = static::find(static::storeKey($key));
         return $row && $row->value !== null && $row->value !== '' ? $row->value : $default;
     }
+    /** Seperti get(), tetapi isian yang sengaja dikosongkan tetap kosong (bawaan hanya bila belum pernah disimpan). */
+    public static function raw($key, $default = '') {
+        $row = static::find(static::storeKey($key));
+        return $row ? (string) $row->value : $default;
+    }
     public static function set($key, $value) {
         static::updateOrCreate(['key' => static::storeKey($key)], ['value' => $value]);
     }
