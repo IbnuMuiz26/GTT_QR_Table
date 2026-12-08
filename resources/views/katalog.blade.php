@@ -14,27 +14,33 @@
 :root[data-theme="dark"]{--bg:#1b110a;--band:#2a190d;--card:#4a2a15;--card2:#5a3319;--ink:#fff1e4;--mute:#d8b394;--line:#4a2f1d;--accent:#ff8a3d;--accentink:#2b1204;--price:#ffb27d;--shadow:rgba(0,0,0,.5);color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "DM Sans",system-ui,sans-serif;padding-block:0 3rem}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--band)}
 .wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--band);border-bottom:1px solid var(--line)}
-.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .9rem;padding-block:.7rem}
-.brand{font:800 1.05rem/1 "Bricolage Grotesque",sans-serif;letter-spacing:.01em;margin-right:auto}
-.brand b{color:var(--accent)}
-.tabs{display:flex;gap:.35rem;flex-wrap:wrap}
-.tabs button,.hg{font:600 .9rem "DM Sans",sans-serif;padding:.45rem .95rem;border-radius:99px;border:1px solid transparent;background:transparent;color:var(--ink);cursor:pointer}
-.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accentink)}
-.hg{border-color:var(--line);color:var(--mute)}
-.hg[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
-.tabs button:focus-visible,.q:focus-visible,.hg:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.q{flex:1 1 10rem;min-width:0;max-width:20rem;font:400 .92rem "DM Sans",sans-serif;padding:.5rem .9rem;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.q::placeholder{color:var(--mute)}
-.top{padding-block:2rem 0}
-.top h1{font:800 clamp(2.3rem,9vw,4rem)/.95 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;margin:0 0 .9rem;text-wrap:balance}
-.top h1 b{color:var(--accent)}
-.info{display:flex;flex-wrap:wrap;gap:.35rem 1.2rem;font-size:.95rem;color:var(--mute)}
-.info a{color:var(--price);font-weight:600;text-underline-offset:3px}
-.hash{display:inline-block;margin-top:.9rem;font:700 .9rem "Bricolage Grotesque",sans-serif;color:var(--accent)}
-.grp{padding-top:1.6rem}
+.hero{position:relative;overflow:hidden;text-align:center;background:radial-gradient(120% 90% at 50% 0,#fdfde8,#f5f4cc);color:#4e2a10;border-radius:0 0 32px 32px;padding:calc(1.6rem + env(safe-area-inset-top,0px)) 0 1.5rem;box-shadow:0 14px 28px -20px var(--shadow)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;border:22px solid rgba(201,97,31,.10);width:180px;height:180px}
+.hero::before{top:-70px;left:-60px}.hero::after{bottom:-80px;right:-60px}
+.hero .wrap{position:relative;z-index:1}
+.logo{width:104px;height:104px;margin:0 auto .8rem;padding:17px;border-radius:50%;color:#c9611f;background:#f7f6d2;border:3px solid #fff;box-shadow:0 0 0 3px #c9611f,0 12px 22px -10px rgba(110,45,0,.5)}
+.logo svg{display:block;width:100%;height:100%}
+.hero h1{margin:0;font:800 clamp(1.9rem,8.5vw,3.2rem)/1 "Bricolage Grotesque",sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#c9611f;text-wrap:balance}
+.tagline{margin:.5rem 0 0;font-weight:500}
+.hash{display:inline-block;margin-top:.7rem;padding:.35rem .9rem;border-radius:99px;background:#c9611f;color:#fff;font:700 .88rem "Bricolage Grotesque",sans-serif;transform:rotate(-2deg)}
+.hours{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.4rem .6rem;margin-top:1rem;font-weight:600}
+.status{display:inline-flex;align-items:center;gap:.4rem;padding:.2rem .65rem;border-radius:99px;background:#fff;font-size:.82rem}
+.status::before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:#1f9d55}
+.status.off::before{background:#b3472d}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:1rem}
+.links a{padding:.6rem 1.05rem;border-radius:99px;border:1.5px solid #c9611f;color:#9c4510;background:#fff;font-weight:600;font-size:.9rem;text-decoration:none}
+.links a.main{background:#c9611f;color:#fff}
+.links a:focus-visible{outline:3px solid #4e2a10;outline-offset:2px}
+.info{margin:.8rem 0 0;font-size:.9rem}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg)}
+.tabs{display:flex;gap:.4rem;overflow-x:auto;scrollbar-width:none;padding-block:.8rem}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;font:600 .9rem "DM Sans",sans-serif;padding:.5rem 1rem;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button:first-child{margin-left:auto}.tabs button:last-child{margin-right:auto}
+.tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accentink)}
+.tabs button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.grp{padding-top:.6rem}
 .gh{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.4rem}
 .gh h2{display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap;font:700 1.45rem/1.1 "Bricolage Grotesque",sans-serif;margin:0;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px;text-underline-offset:6px}
 .gh h2 span{font:600 .72rem/1 "DM Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-decoration:none;display:inline-block}
@@ -65,23 +71,22 @@ body{margin:0}
 </head>
 <body>
 @php $rp = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.'); @endphp
-<nav class="bar" aria-label="Filter menu"><div class="wrap">
-<div class="brand">{{ $judul }}</div>
-<div class="tabs" role="group" aria-label="Kategori">@foreach($groups as $cat => $list)<button type="button" data-f="{{ \Illuminate\Support\Str::slug($cat) }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $cat }}</button>@endforeach</div>
-<input class="q" id="q" type="search" placeholder="Cari menu" aria-label="Cari menu" autocomplete="off">
-</div></nav>
-<header class="top"><div class="wrap">
-<h1>Menu</h1>
-@if($tagline)<p class="info">{{ $tagline }}</p>@endif
-<div class="info">
-  @if($jam)<span>Jam operasional {{ $jam }}</span>@endif
-  @if($maps)<a href="{{ $maps }}" target="_blank" rel="noopener">Lokasi di Google Maps</a>@endif
-  @if($ig)<a href="https://www.instagram.com/{{ $ig }}/" target="_blank" rel="noopener">&#64;{{ $ig }}</a>@endif
-  @if($email)<span>{{ $email }}</span>@endif
-  @if($info)<span>{{ $info }}</span>@endif
-</div>
+<header class="hero"><div class="wrap">
+<div class="logo">@include('partials.gtt_logo')</div>
+<h1>{{ $judul }}</h1>
+@if($tagline)<p class="tagline">{{ $tagline }}</p>@endif
 @if($hashtag)<span class="hash">{{ $hashtag }}</span>@endif
+@if($jam)<div class="hours"><span>Buka {{ $jam }}</span><span class="status" id="status" data-jam="{{ $jam }}" hidden></span></div>@endif
+<div class="links">
+  @if($maps)<a class="main" href="{{ $maps }}" target="_blank" rel="noopener">Lihat lokasi</a>@endif
+  @if($ig)<a href="https://www.instagram.com/{{ $ig }}/" target="_blank" rel="noopener">&#64;{{ $ig }}</a>@endif
+  @if($email)<a href="mailto:{{ $email }}">{{ $email }}</a>@endif
+</div>
+@if($info)<p class="info">{{ $info }}</p>@endif
 </div></header>
+<nav class="bar" aria-label="Kategori menu"><div class="wrap">
+<div class="tabs" role="group" aria-label="Kategori">@foreach($groups as $cat => $list)<button type="button" data-f="{{ \Illuminate\Support\Str::slug($cat) }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $cat }}</button>@endforeach</div>
+</div></nav>
 <main class="wrap" id="main">
 @forelse($groups as $cat => $list)
 <section class="grp" data-cat="{{ \Illuminate\Support\Str::slug($cat) }}" @if(!$loop->first) hidden @endif>
@@ -93,7 +98,7 @@ body{margin:0}
   $cut = $file || ($m->image_url && isset($png[$m->id]));
   $src = $file ? '/img/katalog/' . $m->id . '.webp' : ($m->image_url ?: '/images/no-image.svg');
 @endphp
-<article class="card" data-name="{{ strtolower($m->name . ' ' . $m->description) }}">
+<article class="card">
   <div class="ph{{ $cut ? '' : ' flat' }}"><img src="{{ $src }}" alt="{{ $m->name }}" loading="lazy" decoding="async"></div>
   <div class="bd">@if(in_array($m->id, $andalan))<span class="tag">Andalan</span>@endif<h3>{{ $m->name }}</h3>@if($m->description)<p>{{ $m->description }}</p>@endif @if($harga)<div class="pr">{{ $rp($m->price) }}</div>@endif</div>
 </article>
@@ -102,13 +107,12 @@ body{margin:0}
 @empty
 <div class="empty">Belum ada menu.</div>
 @endforelse
-<div class="empty" id="empty" hidden>Menu tidak ditemukan. Coba kata lain.</div>
 </main>
 <footer><div class="wrap">Menu dan ketersediaan dapat berubah sewaktu-waktu.</div></footer>
 <script>
 (function(){
 // Satu kategori tampil sekali waktu; barisnya berputar tanpa ujung dan kartu di tengah membesar.
-var q=document.getElementById("q"),btns=document.querySelectorAll(".tabs button");
+var btns=document.querySelectorAll(".tabs button");
 var f=btns.length?btns[0].dataset.f:"";
 var rows=[].map.call(document.querySelectorAll(".grp"),function(g){
   var el=g.querySelector(".row");
@@ -140,9 +144,8 @@ function wrap(r){
   if(i!==to){r.el.scrollLeft+=(to-i)*(r.period/r.n);pop(r);}
 }
 function build(r){
-  var t=q.value.trim().toLowerCase();
-  var list=r.items.filter(function(c){return !t||c.dataset.name.indexOf(t)>-1;});
-  r.g.hidden=t?!list.length:r.g.dataset.cat!==f;
+  var list=r.items;
+  r.g.hidden=r.g.dataset.cat!==f;
   r.period=0;r.n=0;
   r.el.replaceChildren.apply(r.el,list);
   r.el.style.paddingInline="";r.el.style.justifyContent="";
@@ -165,13 +168,21 @@ function build(r){
   return list.length;
 }
 function run(){
-  var shown=0;
   rows.forEach(function(r){r.g.hidden=false;});
-  rows.forEach(function(r){var n=build(r);if(!r.g.hidden)shown+=n;});
-  document.getElementById("empty").hidden=shown>0||!rows.length;
+  rows.forEach(build);
 }
-btns.forEach(function(b){b.addEventListener("click",function(){f=b.dataset.f;q.value="";btns.forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});run();});});
-q.addEventListener("input",run);
+// Status buka/tutup menurut jam WIB; dilewati bila format jam tidak dikenali.
+function status(){
+  var el=document.getElementById("status");if(!el)return;
+  var m=el.dataset.jam.match(/(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})/);
+  if(!m||/[ap]\.?m/i.test(el.dataset.jam))return;
+  var d=new Date(),now=((d.getUTCHours()+7)%24)*60+d.getUTCMinutes();
+  var a=m[1]*60+ +m[2],z=m[3]*60+ +m[4];
+  var open=a<z?now>=a&&now<z:now>=a||now<z;
+  el.textContent=open?"Sedang buka":"Sedang tutup";el.classList.toggle("off",!open);el.hidden=false;
+}
+status();
+btns.forEach(function(b){b.addEventListener("click",function(){f=b.dataset.f;btns.forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});run();});});
 document.querySelectorAll(".arr button").forEach(function(b){b.addEventListener("click",function(){
   var el=b.closest(".grp").querySelector(".row"),c=el.children;if(c.length<2)return;
   el.scrollBy({left:(+b.dataset.d)*(c[1].offsetLeft-c[0].offsetLeft),behavior:"smooth"});
