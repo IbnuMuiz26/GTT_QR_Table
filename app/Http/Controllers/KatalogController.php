@@ -10,6 +10,22 @@ class KatalogController extends Controller
 {
     private const URUTAN = ['Nasi & Pasta', 'Camilan', 'Kopi', 'Teh & Soda', 'Creamy & Smoothie'];
 
+    /** Pembagian menu per id (mengikuti foto di public/img/katalog), dipakai bila kategori menu belum salah satu dari URUTAN. */
+    private const PETA = [
+        'Nasi & Pasta' => [18, 19, 20, 29],
+        'Camilan' => [10, 11, 12, 13, 14, 15, 16, 17],
+        'Kopi' => [6, 25, 26, 28, 30, 31],
+        'Teh & Soda' => [5, 7, 8, 9, 27],
+        'Creamy & Smoothie' => [21, 22, 23, 24],
+    ];
+
+    private function kategori(Menu $m): string
+    {
+        if (in_array($m->category, self::URUTAN, true)) return $m->category;
+        foreach (self::PETA as $nama => $ids) if (in_array($m->id, $ids)) return $nama;
+        return 'Lainnya';
+    }
+
     private const KEYS = ['katalog_judul', 'katalog_tagline', 'katalog_jam', 'katalog_maps', 'katalog_ig', 'katalog_email', 'katalog_hashtag', 'katalog_info'];
 
     /** Data halaman menu untuk toko aktif (dipakai halaman publik dan pratinjau). */
@@ -35,7 +51,7 @@ class KatalogController extends Controller
             'harga' => Setting::get('katalog_harga', '0') === '1',
             'andalan' => $andalan,
             // Urutan tab tetap; kategori lain menyusul di belakang.
-            'groups' => $menus->groupBy('category')->sortBy(fn ($list, $cat) => ($i = array_search($cat, self::URUTAN, true)) === false ? count(self::URUTAN) : $i),
+            'groups' => $menus->groupBy(fn ($m) => $this->kategori($m))->sortBy(fn ($list, $cat) => ($i = array_search($cat, self::URUTAN, true)) === false ? count(self::URUTAN) : $i),
             'count' => $menus->count(),
             'min' => $menus->min('price'),
         ];
