@@ -97,6 +97,11 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Tanpa prepared statement di sisi server: mencegah error "cached plan must not change result type"
+            // setelah migrasi mengubah tabel, terutama lewat pooler (Neon/PgBouncer). Set DB_EMULATE_PREPARES=false untuk mematikan.
+            'options' => extension_loaded('pdo_pgsql')
+                ? [\PDO::ATTR_EMULATE_PREPARES => filter_var(env('DB_EMULATE_PREPARES', true), FILTER_VALIDATE_BOOLEAN)]
+                : [],
         ],
 
         'sqlsrv' => [
