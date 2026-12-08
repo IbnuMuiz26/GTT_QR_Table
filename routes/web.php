@@ -78,7 +78,6 @@ Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('adm
     Route::get('/qr/print', [AdminController::class, 'qrPrint'])->name('qr.print');
     Route::get('/menu', [AdminController::class, 'menus'])->name('menus');
     Route::post('/menu', [AdminController::class, 'menuStore'])->name('menus.store');
-    Route::post('/menu/section', [AdminController::class, 'sectionAdd'])->name('menus.section.add');
     Route::post('/menu/{menu}/section', [AdminController::class, 'menuSection'])->name('menus.section');
     Route::put('/menu/{menu}', [AdminController::class, 'menuUpdate'])->name('menus.update');
     Route::delete('/menu/{menu}', [AdminController::class, 'menuDestroy'])->name('menus.destroy');

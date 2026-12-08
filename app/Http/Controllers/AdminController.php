@@ -166,18 +166,6 @@ class AdminController extends Controller {
 
         return back()->with('ok', 'Menu dan tambahan berhasil disimpan');
     }
-    public function sectionAdd(Request $r) {
-        $nama = trim($r->validate(['nama' => 'required|string|max:40'])['nama']);
-        $sections = Katalog::sections();
-        $ada = array_filter($sections, fn ($s) => mb_strtolower($s) === mb_strtolower($nama));
-        if ($ada || mb_strtolower($nama) === mb_strtolower(Katalog::LAINNYA)) return back()->withErrors(['nama' => 'Section "' . $nama . '" sudah ada.']);
-        if (count($sections) >= 20) return back()->withErrors(['nama' => 'Maksimal 20 section.']);
-        $rows = array_map(fn ($s) => ['lama' => $s, 'nama' => $s], $sections);
-        $rows[] = ['lama' => null, 'nama' => $nama];
-        DB::transaction(fn () => Katalog::saveSections($rows));
-        return back()->with('ok', 'Section "' . $nama . '" ditambahkan');
-    }
-
     public function menuSection(Request $r, Menu $menu) {
         $d = $r->validate(['section' => ['required', \Illuminate\Validation\Rule::in(Katalog::sections())]]);
         $menu->update(['category' => $d['section']]);

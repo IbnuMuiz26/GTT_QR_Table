@@ -221,10 +221,10 @@
         <div class="grid grid-cols-2 gap-2">
 
           <select name="category"
-                  aria-label="Section"
+                  aria-label="Kategori"
                   class="w-full border rounded-lg p-2.5 text-sm bg-white"
                   required>
-            <option value="">Pilih section</option>
+            <option value="">Pilih kategori</option>
             @foreach($sections as $s)<option value="{{ $s }}">{{ $s }}</option>@endforeach
             <option value="Lainnya">Lainnya</option>
           </select>
@@ -360,13 +360,13 @@
         </button>
       </div>
 
-      {{-- Pindah section: langsung tersimpan saat dipilih --}}
+      {{-- Pindah kategori: langsung tersimpan saat dipilih --}}
       @php $kini = \App\Support\Katalog::sectionOf($m, $sections); @endphp
       <form method="POST" action="{{ route('admin.menus.section', $m) }}" class="flex items-center gap-2 px-4 pb-1">
         @csrf
-        <label for="sec-{{ $m->id }}" class="text-xs text-gray-500">Section</label>
+        <label for="sec-{{ $m->id }}" class="text-xs text-gray-500">Kategori</label>
         <select id="sec-{{ $m->id }}" name="section" onchange="this.form.submit()" class="flex-1 min-w-0 border rounded-lg p-2 text-sm bg-white">
-          @if($kini === 'Lainnya')<option value="" selected disabled>Pilih section</option>@endif
+          @if($kini === 'Lainnya')<option value="" selected disabled>Pilih kategori</option>@endif
           @foreach($sections as $s)<option value="{{ $s }}" @selected($kini === $s)>{{ $s }}</option>@endforeach
         </select>
       </form>
@@ -449,12 +449,12 @@
 
               @php $pilih = \App\Support\Katalog::sectionOf($m, $sections); @endphp
               <select name="category"
-                      aria-label="Section"
+                      aria-label="Kategori"
                       class="w-full border rounded-lg p-2.5 text-sm bg-white"
                       required>
                 @foreach($sections as $s)<option value="{{ $s }}" @selected($pilih === $s)>{{ $s }}</option>@endforeach
-                {{-- Belum punya section: pertahankan kategori lama sampai dipilih. --}}
-                @if($pilih === 'Lainnya')<option value="{{ $m->category ?: 'Lainnya' }}" selected>{{ $m->category ?: 'Lainnya' }} (tanpa section)</option>@endif
+                {{-- Belum punya kategori dari daftar: pertahankan nilai lama sampai dipilih. --}}
+                @if($pilih === 'Lainnya')<option value="{{ $m->category ?: 'Lainnya' }}" selected>{{ $m->category ?: 'Lainnya' }} (tanpa kategori)</option>@endif
               </select>
 
               <input name="price"

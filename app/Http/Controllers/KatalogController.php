@@ -32,7 +32,7 @@ class KatalogController extends Controller
             'info' => Setting::raw('katalog_info', ''),
             'harga' => Setting::get('katalog_harga', '0') === '1',
             'andalan' => $andalan,
-            // Urutan mengikuti pengaturan Section; menu tanpa section tampil paling akhir.
+            // Urutan mengikuti pengaturan Kategori; menu tanpa kategori tampil paling akhir.
             'groups' => $menus->groupBy(fn ($m) => Katalog::sectionOf($m, $sections))
                 ->sortBy(fn ($list, $cat) => ($i = array_search($cat, $sections, true)) === false ? count($sections) : $i),
             'count' => $menus->count(),
@@ -119,12 +119,12 @@ class KatalogController extends Controller
             'sections.*.lama' => 'nullable|string|max:40',
             'sections.*.nama' => 'required|string|max:40|distinct:ignore_case|not_in:' . Katalog::LAINNYA,
         ], [
-            'sections.*.nama.required' => 'Nama section tidak boleh kosong.',
-            'sections.*.nama.distinct' => 'Nama section tidak boleh kembar.',
-            'sections.*.nama.not_in' => '"Lainnya" sudah dipakai untuk produk tanpa section.',
-            'sections.max' => 'Maksimal 20 section.',
+            'sections.*.nama.required' => 'Nama kategori tidak boleh kosong.',
+            'sections.*.nama.distinct' => 'Nama kategori tidak boleh kembar.',
+            'sections.*.nama.not_in' => '"Lainnya" sudah dipakai untuk produk tanpa kategori.',
+            'sections.max' => 'Maksimal 20 kategori.',
         ]);
         DB::transaction(fn () => Katalog::saveSections(array_values($d['sections'] ?? [])));
-        return back()->with('ok', 'Section disimpan.');
+        return back()->with('ok', 'Kategori disimpan.');
     }
 }
