@@ -78,13 +78,15 @@ Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('adm
     Route::get('/qr/print', [AdminController::class, 'qrPrint'])->name('qr.print');
     Route::get('/menu', [AdminController::class, 'menus'])->name('menus');
     Route::post('/menu', [AdminController::class, 'menuStore'])->name('menus.store');
+    Route::post('/menu/pindah', [AdminController::class, 'menuMove'])->name('menus.move');
     Route::put('/menu/{menu}', [AdminController::class, 'menuUpdate'])->name('menus.update');
     Route::delete('/menu/{menu}', [AdminController::class, 'menuDestroy'])->name('menus.destroy');
     Route::post('/menu/{menu}/addon-group', [AdminController::class, 'addonGroupStore'])->name('menus.addonGroup.store');
     Route::delete('/menu/addon-group/{group}', [AdminController::class, 'addonGroupDestroy'])->name('menus.addonGroup.destroy');
     Route::post('/menu/addon-group/{group}/option', [AdminController::class, 'addonOptionStore'])->name('menus.addonOption.store');
     Route::delete('/menu/addon-option/{option}', [AdminController::class, 'addonOptionDestroy'])->name('menus.addonOption.destroy');
-    Route::get('/halaman-menu', [\App\Http\Controllers\KatalogController::class, 'form'])->name('katalog.form');
+    // Halaman Menu sudah digabung ke halaman Menu; alamat lama dialihkan.
+    Route::get('/halaman-menu', fn () => redirect()->route('admin.menus', request('tab') === 'section' ? ['kelola' => 1] : ['tab' => 'tampilan']))->name('katalog.form');
     Route::post('/halaman-menu', [\App\Http\Controllers\KatalogController::class, 'update'])->name('katalog.update');
     Route::post('/halaman-menu/section', [\App\Http\Controllers\KatalogController::class, 'sections'])->name('katalog.sections');
     Route::post('/halaman-menu/harga', [\App\Http\Controllers\KatalogController::class, 'toggleHarga'])->name('katalog.harga');

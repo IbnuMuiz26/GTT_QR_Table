@@ -58,6 +58,12 @@ class Katalog
         Setting::set('katalog_sections', json_encode(array_column($rows, 'nama'), JSON_UNESCAPED_UNICODE));
     }
 
+    /** Nama section yang boleh dipakai produk: semua section ditambah "Lainnya". */
+    public static function pilihan(): array
+    {
+        return [...self::sections(), self::LAINNYA];
+    }
+
     /** Link tombol di header: [['label' => ..., 'url' => ...]]. Belum pernah diatur: dari Maps, Instagram, dan email. */
     public static function links(): array
     {

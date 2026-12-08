@@ -68,7 +68,6 @@
   $allNavItems = [
     ['key'=>'pesanan','icon'=>'pesanan','label'=>'Pesanan','routeName'=>'staff.orders','url'=>route('staff.orders')],
     ['key'=>'kalkulator','icon'=>'kalkulator','label'=>'Kalkulator','action'=>'kalkulator'],
-    ['key'=>'katalog','icon'=>'globe','label'=>'Halaman Menu','routeName'=>'admin.katalog.form','url'=>route('admin.katalog.form'),'min'=>4],
     ['key'=>'meja','icon'=>'meja','label'=>'Meja & QR','routeName'=>'admin.tables','url'=>route('admin.tables'),'min'=>4],
     ['key'=>'menu','icon'=>'menu','label'=>'Menu','routeName'=>'admin.menus','url'=>route('admin.menus'),'min'=>4],
     ['key'=>'laporan','icon'=>'laporan','label'=>'Laporan','routeName'=>'staff.laporan','url'=>route('staff.laporan'),'min'=>4],

@@ -194,6 +194,9 @@
   <h1 class="text-xl font-bold mb-3">Menu</h1>
   @include('partials.katalog_tabs', ['aktif' => 'produk'])
 
+  {{-- Satu tempat untuk membuat dan mengatur section; produk tinggal memilihnya. --}}
+  @include('partials.section_manager', ['sections' => $sections, 'jumlah' => $jumlah])
+
   {{-- =========================
        TAMBAH MENU
   ========================== --}}
@@ -218,14 +221,7 @@
 
         <div class="grid grid-cols-2 gap-2">
 
-          <select name="category"
-                  aria-label="Section"
-                  class="w-full border rounded-lg p-2.5 text-sm bg-white"
-                  required>
-            <option value="">Pilih section</option>
-            @foreach($sections as $s)<option value="{{ $s }}">{{ $s }}</option>@endforeach
-            <option value="Lainnya">Lainnya</option>
-          </select>
+          @include('partials.section_select', ['sections' => $sections, 'selected' => null, 'lama' => null])
 
           <input name="price"
                  type="number"
@@ -303,7 +299,18 @@
   ========================== --}}
   <div class="space-y-4">
 
-  @foreach($menus as $m)
+  @foreach($groups as $namaSection => $daftar)
+  <div data-grup x-data class="space-y-4">
+    <div class="flex items-center justify-between gap-3 pt-2">
+      <h2 class="font-semibold text-slate-800">{{ $namaSection }} <span class="text-xs font-normal text-gray-500">· {{ $daftar->count() }} produk</span></h2>
+      <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+        <input type="checkbox" class="rounded"
+               @change="$el.closest('[data-grup]').querySelectorAll('input[name=\'ids[]\']').forEach(c => c.checked = $el.checked)">
+        Pilih semua
+      </label>
+    </div>
+
+  @foreach($daftar as $m)
 
     <div class="bg-white rounded-xl shadow p-4"
          x-data="menuEditor(@js($m->addonGroups->map(function($g) {
@@ -325,6 +332,7 @@
 
       <div class="menu-admin-header">
         <div class="menu-admin-info">
+          <input type="checkbox" name="ids[]" value="{{ $m->id }}" form="bulk-move" class="rounded shrink-0" aria-label="Pilih {{ $m->name }}">
           <img src="{{ $m->image_url ?: asset('images/no-image.svg') }}"
                class="menu-admin-image"
                alt="{{ $m->name }}">
@@ -432,15 +440,13 @@
             {{-- JENIS + HARGA --}}
             <div class="grid grid-cols-2 gap-2">
 
-              @php $pilih = \App\Support\Katalog::sectionOf($m, $sections); @endphp
-              <select name="category"
-                      aria-label="Section"
-                      class="w-full border rounded-lg p-2.5 text-sm bg-white"
-                      required>
-                @foreach($sections as $s)<option value="{{ $s }}" @selected($pilih === $s)>{{ $s }}</option>@endforeach
-                {{-- Belum punya section: pertahankan kategori lama sampai dipilih. --}}
-                @if($pilih === 'Lainnya')<option value="{{ $m->category ?: 'Lainnya' }}" selected>{{ $m->category ?: 'Lainnya' }} (tanpa section)</option>@endif
-              </select>
+              @php
+                $pilih = \App\Support\Katalog::sectionOf($m, $sections);
+                // Belum punya section: pertahankan kategori lama sampai dipilih.
+                $terpilih = $pilih === 'Lainnya' ? ($m->category ?: 'Lainnya') : $pilih;
+                $lama = ($pilih === 'Lainnya' && $m->category && $m->category !== 'Lainnya') ? $m->category : null;
+              @endphp
+              @include('partials.section_select', ['sections' => $sections, 'selected' => $terpilih, 'lama' => $lama, 'kelola' => false])
 
               <input name="price"
                      type="number"
@@ -676,9 +682,26 @@
         </div>
 </template>
       </div>
-@endforeach
+  @endforeach
+  </div>
+  @endforeach
 
   </div>
+
+  {{-- Pindah massal: muncul setelah ada produk yang dicentang --}}
+  <form id="bulk-move" method="POST" action="{{ route('admin.menus.move') }}"
+        x-data="{ n: 0 }" x-show="n > 0" x-cloak
+        @change.window="n = document.querySelectorAll('input[name=\'ids[]\'][form=bulk-move]:checked').length"
+        class="sticky bottom-3 z-20 mt-5 flex flex-wrap items-center gap-2 rounded-xl border bg-white p-3 shadow-lg">
+    @csrf
+    <span class="text-sm font-medium"><span x-text="n"></span> produk dipilih</span>
+    <select name="category" required class="min-w-0 flex-1 border rounded-lg p-2 text-sm bg-white">
+      <option value="">Pindahkan ke section…</option>
+      @foreach($sections as $s)<option value="{{ $s }}">{{ $s }}</option>@endforeach
+      <option value="Lainnya">Lainnya</option>
+    </select>
+    <button class="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm">Pindahkan</button>
+  </form>
         
 
 </div>

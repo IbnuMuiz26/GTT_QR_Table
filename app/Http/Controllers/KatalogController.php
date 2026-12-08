@@ -55,9 +55,6 @@ class KatalogController extends Controller
         $d = $this->data();
         $d['on'] = Setting::get('katalog_on', '1') !== '0';
         $d['menusAll'] = Menu::where('is_available', true)->orderBy('category')->orderBy('name')->get();
-        $d['tab'] = request('tab') === 'section' ? 'section' : 'header';
-        $d['sections'] = Katalog::sections();
-        $d['jumlah'] = Menu::all()->countBy(fn ($m) => Katalog::sectionOf($m, $d['sections']));
         [$d['buka'], $d['tutup']] = Katalog::hours((string) $d['jam']);
         $d['url'] = route('katalog', ['code' => CurrentStore::code()]);
         return view('admin.katalog', $d);
@@ -125,6 +122,6 @@ class KatalogController extends Controller
             'sections.max' => 'Maksimal 20 section.',
         ]);
         DB::transaction(fn () => Katalog::saveSections(array_values($d['sections'] ?? [])));
-        return back()->with('ok', 'Section disimpan.');
+        return redirect()->route('admin.menus', ['kelola' => 1])->with('ok', 'Section disimpan.');
     }
 }

@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use App\Support\Katalog;
 class AdminController extends Controller {
     public function tables() { return view('admin.tables', ['tables' => DiningTable::orderBy('name')->get()]); }
     public function tableStore(Request $r) {
@@ -33,21 +35,49 @@ class AdminController extends Controller {
         return view('admin.qr_print', ['tables' => $q->get()]);
     }
 
-    public function menus() { return view('admin.menus', ['menus' => Menu::with('addonGroups.options')->orderBy('category')->orderBy('name')->get(), 'sections' => \App\Support\Katalog::sections()]); }
+    public function menus() {
+        // Tab "Header & Link" (dulu menu Halaman Menu) ada di halaman ini juga.
+        if (request('tab') === 'tampilan') return app(KatalogController::class)->form();
+        $sections = Katalog::sections();
+        $menus = Menu::with('addonGroups.options')->orderBy('category')->orderBy('name')->get();
+        // Dikelompokkan per section, urutannya sama dengan halaman publik; produk tanpa section ("Lainnya") paling akhir.
+        $groups = $menus->groupBy(fn ($m) => Katalog::sectionOf($m, $sections))
+            ->sortBy(fn ($list, $nama) => ($i = array_search($nama, $sections, true)) === false ? count($sections) : $i);
+        return view('admin.menus', ['menus' => $menus, 'groups' => $groups, 'sections' => $sections, 'jumlah' => $groups->map->count()]);
+    }
+
+    /** Pindahkan beberapa produk sekaligus ke satu section. */
+    public function menuMove(Request $r) {
+        $d = $r->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer',
+            'category' => ['required', Rule::in(Katalog::pilihan())],
+        ], [
+            'ids.required' => 'Pilih minimal satu produk.',
+            'ids.min' => 'Pilih minimal satu produk.',
+            'category.required' => 'Pilih section tujuan.',
+            'category.in' => 'Section tujuan tidak ada di daftar.',
+        ]);
+        $n = Menu::whereIn('id', $d['ids'])->update(['category' => $d['category']]);
+        return back()->with('ok', $n . ' produk dipindah ke ' . $d['category'] . '.');
+    }
+
     /** Slot foto produk (maksimal 3): slot => [nama isian, kolom]. */
     private const FOTO = [1 => ['image', 'image_url'], 2 => ['image_2', 'image_url_2'], 3 => ['image_3', 'image_url_3']];
 
-    private function menuData(Request $r) {
+    private function menuData(Request $r, ?Menu $menu = null) {
+        // Section harus dari daftar (atau Lainnya). Saat edit, kategori lama produk tetap boleh dipertahankan.
+        $boleh = array_values(array_filter([...Katalog::pilihan(), $menu?->category], fn ($v) => $v !== null && $v !== ''));
         $d = $r->validate([
             'name' => 'required|max:80',
-            'category' => 'required|max:40',
+            'category' => ['required', 'max:40', Rule::in($boleh)],
             'price' => 'required|integer|min:0',
             'promo_price' => 'nullable|integer|min:0',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'image_2' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'image_3' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'description' => 'nullable|string|max:300',
-        ]);
+        ], ['category.in' => 'Section tidak ada di daftar. Tambahkan dulu lewat "+ Section baru" atau tab Section.']);
 
         unset($d['image'], $d['image_2'], $d['image_3']);
 
@@ -70,7 +100,7 @@ class AdminController extends Controller {
     }
 
     public function menuUpdate(Request $r, Menu $menu) {
-        $d = $this->menuData($r);
+        $d = $this->menuData($r, $menu);
 
         // Upload hanya jika file baru dipilih; jika kosong, gambar lama tetap.
         foreach (self::FOTO as $slot => [$field, $column]) {

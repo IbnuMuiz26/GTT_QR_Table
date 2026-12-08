@@ -1,42 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Halaman Menu')
+@section('title', 'Menu')
 @section('content')
-<h1 class="text-xl font-bold mb-1">Halaman Menu</h1>
+<h1 class="text-xl font-bold mb-1">Menu</h1>
 <p class="text-sm text-gray-500 mb-3">Pengaturan halaman menu publik toko {{ $store->name ?? '' }}.</p>
-@include('partials.katalog_tabs', ['aktif' => $tab])
+@include('partials.katalog_tabs', ['aktif' => 'tampilan'])
 
-@if(session('ok'))<div class="bg-green-50 text-green-700 text-sm rounded p-2 mb-3 max-w-md">{{ session('ok') }}</div>@endif
-@if($errors->any())<div class="bg-red-50 text-red-700 text-sm rounded p-2 mb-3 max-w-md">{{ $errors->first() }}</div>@endif
-
-@if($tab === 'section')
-<form method="POST" action="{{ route('admin.katalog.sections') }}" class="bg-white rounded-lg shadow p-4 space-y-3 max-w-md" id="form-section">
-  @csrf
-  <h2 class="font-semibold">Section (jenis produk)</h2>
-  <p class="text-xs text-gray-500">Urutan di sini adalah urutan di halaman menu. Ganti nama ikut memindahkan produknya. Produk dari section yang dihapus tampil di "Lainnya".</p>
-  <div class="space-y-2" data-list>
-    @foreach(old('sections', array_map(fn ($n) => ['lama' => $n, 'nama' => $n], $sections)) as $i => $row)
-      <div class="flex items-center gap-1" data-row>
-        <input type="hidden" name="sections[{{ $i }}][lama]" value="{{ $row['lama'] ?? '' }}">
-        <input name="sections[{{ $i }}][nama]" value="{{ $row['nama'] ?? '' }}" maxlength="40" required class="flex-1 min-w-0 border rounded p-2 text-sm">
-        <span class="text-xs text-gray-400 w-8 text-right">{{ $jumlah[$row['lama'] ?? ''] ?? 0 }}</span>
-        <button type="button" data-up class="border rounded px-2 py-2 text-sm" aria-label="Naikkan">&#8593;</button>
-        <button type="button" data-down class="border rounded px-2 py-2 text-sm" aria-label="Turunkan">&#8595;</button>
-        <button type="button" data-del class="text-red-600 text-xs px-2">Hapus</button>
-      </div>
-    @endforeach
-  </div>
-  <template><div class="flex items-center gap-1" data-row>
-    <input name="sections[__i__][nama]" maxlength="40" required placeholder="Nama section" class="flex-1 min-w-0 border rounded p-2 text-sm">
-    <span class="w-8"></span>
-    <button type="button" data-up class="border rounded px-2 py-2 text-sm" aria-label="Naikkan">&#8593;</button>
-    <button type="button" data-down class="border rounded px-2 py-2 text-sm" aria-label="Turunkan">&#8595;</button>
-    <button type="button" data-del class="text-red-600 text-xs px-2">Hapus</button>
-  </div></template>
-  <button type="button" data-add class="w-full border rounded p-2 text-sm">+ Tambah section</button>
-  @if($jumlah['Lainnya'] ?? 0)<p class="text-xs text-orange-700">{{ $jumlah['Lainnya'] }} produk belum punya section. Pilih di tab Produk.</p>@endif
-  <button class="w-full bg-slate-800 text-white rounded p-2">Simpan section</button>
-</form>
-@else
 <div class="bg-white rounded-lg shadow p-4 space-y-2 max-w-md mb-4" x-data="{ copied:false }">
   <h2 class="font-semibold">Link halaman</h2>
   <input readonly value="{{ $url }}" class="w-full border rounded p-2 text-sm bg-gray-50" onclick="this.select()">
@@ -115,14 +83,13 @@
 
   <button class="w-full bg-slate-800 text-white rounded p-2">Simpan</button>
 </form>
-@endif
 
 <script>
-// Daftar yang bisa ditambah, dihapus, dan diurutkan (section dan link header).
-['form-section', 'form-link'].forEach(function (id) {
+// Daftar link header yang bisa ditambah, dihapus, dan diurutkan.
+['form-link'].forEach(function (id) {
   var box = document.getElementById(id); if (!box) return;
   var list = box.querySelector('[data-list]'), tpl = box.querySelector('template'), add = box.querySelector('[data-add]');
-  var max = id === 'form-link' ? 8 : 20, next = 1000;
+  var max = 8, next = 1000;
   function cek() { add.hidden = list.children.length >= max; }
   // Nomor ulang nama isian supaya urutan tersimpan sesuai tampilan.
   function urut() {
