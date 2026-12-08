@@ -59,7 +59,7 @@ class AuthController extends Controller {
         }
 
         $r->session()->regenerate();
-        if ((int) $user->grade >= 4) session(['shift_prompt' => true, 'shift_ask' => true]); // popup shift kasir lupa clerek dan tanya buka shift
+        if ((int) $user->grade >= 4) session(['shift_prompt' => true]); // popup shift kasir lupa clerek
         return redirect()->route((int) $user->grade >= 5 ? 'admin.tables' : 'staff.orders');
     }
     /**

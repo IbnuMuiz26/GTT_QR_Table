@@ -92,11 +92,8 @@
   $staleShift = (session()->pull('shift_prompt') && $grade >= 4)
     ? \App\Models\Shift::with('opener')->where('status', 'open')->where('opened_at', '<=', now()->subHours(12))->oldest('opened_at')->first()
     : null;
-  // Popup sekali setelah login Staff/Admin saat belum ada shift terbuka: tanya apakah mau membuka shift
-  $askShift = (session()->pull('shift_ask') && $grade >= 4 && !\App\Models\Shift::current());
 @endphp
 <div x-data="{
-      askOpen: {{ $askShift ? 'true' : 'false' }},
       staleOpen: {{ $staleShift ? 'true' : 'false' }},
       settingsOpen:false, setelanOpen:false, drawerOpen:false, reprintOpen:false, notifOpen:false, notifPanelOpen:false, hasUnread:false,
       kalkulatorOpen:false, clerekOpen:false, clerekStep2Open:false, clerekNik:'', clerekPassword:''
@@ -302,21 +299,6 @@
       </div>
     </div>
   </div>
-
-  @if($askShift)
-  <div x-show="askOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-    <form method="POST" action="{{ route('staff.shift.open') }}" class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 text-gray-800">
-      @csrf
-      <input type="hidden" name="from" value="login">
-      <h2 class="font-bold text-lg mb-1">Buka shift?</h2>
-      <p class="text-sm text-gray-600 mb-4">Kalau ya, shift atas nama Anda. Shift harus ditutup dengan clerek saat selesai bertugas.</p>
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" @click="askOpen=false" class="border rounded-lg py-2.5 font-semibold">Tidak</button>
-        <button class="bg-slate-800 text-white rounded-lg py-2.5 font-semibold">Ya, buka shift</button>
-      </div>
-    </form>
-  </div>
-  @endif
 
   @if($staleShift)
   <div x-show="staleOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

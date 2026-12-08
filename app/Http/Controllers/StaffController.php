@@ -233,13 +233,14 @@ class StaffController extends Controller {
         return view('staff.shift', compact('shift', 'unpaidCount', 'lastClosed'));
     }
     public function openShift(Request $r) {
+        // Shift hanya dibuka Karyawan (kasir); Staff ke atas tidak membuka shift supaya tidak bentrok kepentingan.
+        if ((int) $r->user()->grade >= 4) {
+            return back()->withErrors(['shift' => 'Shift hanya dibuka oleh karyawan.']);
+        }
         if (Shift::current()) {
             return back()->withErrors(['shift' => 'Sudah ada shift yang terbuka.']);
         }
         Shift::create(['opened_by' => $r->user()->id, 'opened_at' => now(), 'status' => 'open']);
-        if ($r->input('from') === 'login') {
-            return redirect()->route('staff.orders')->with('ok', 'Shift dibuka. Jangan lupa clerek saat selesai bertugas.');
-        }
         return redirect()->route('staff.shift')->with('ok', 'Shift dibuka.');
     }
 
