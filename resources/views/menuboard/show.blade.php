@@ -18,6 +18,11 @@ header{position:sticky;top:0;z-index:20;background:var(--cream);display:flex;ali
 .spacer{flex:1}
 .chip{font-size:12px;font-weight:700;color:var(--orange);border:1.5px solid var(--orange);border-radius:999px;padding:4px 12px;letter-spacing:.06em}
 main{max-width:1100px;margin:0 auto}
+.note{margin:16px 16px 0;background:var(--cream-2);color:var(--brown);border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5;white-space:pre-line;border-left:4px solid var(--orange)}
+@media (min-width:700px){.note{margin-left:28px;margin-right:28px}}
+.nopr .card h4{min-height:0}
+.nopr .card .body{padding-bottom:14px}
+.nopr .fcard{padding-bottom:20px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px 6px}
 h2.title{font-size:20px;font-weight:700;color:var(--orange);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
 .search{position:relative;flex:1 1 220px;max-width:340px;min-width:0}
@@ -71,6 +76,7 @@ h2.title{font-size:20px;font-weight:700;color:var(--orange);text-decoration:unde
 </header>
 
 <main>
+  <div class="note" id="note" hidden></div>
   <section id="sec-feat" hidden>
     <div class="bar"><h2 class="title">Menu Spesial</h2>
       <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/></svg><input id="q" type="search" placeholder="Cari menu" autocomplete="off"></label>
@@ -94,21 +100,23 @@ function photo(m, cls){
   if (m.image) { const i = el('img'); i.src = m.image; i.alt = m.name; i.loading = 'lazy'; i.onerror = fallback; ph.appendChild(i); } else fallback();
   return ph;
 }
-function priceEl(m){ const p = el('div','price'); if (m.promo){ p.appendChild(el('s',null,rp(m.price))); p.appendChild(document.createTextNode(rp(m.promo))); } else p.textContent = rp(m.price); return p; }
+function priceEl(m){ if (!DATA.showPrice) return null; const p = el('div','price'); if (m.promo){ p.appendChild(el('s',null,rp(m.price))); p.appendChild(document.createTextNode(rp(m.promo))); } else p.textContent = rp(m.price); return p; }
 
 document.getElementById('hdr-logo').appendChild(logo());
+if (DATA.text) { const n = document.getElementById('note'); n.textContent = DATA.text; n.hidden = false; }
+if (!DATA.showPrice) document.body.classList.add('nopr');
 
 function featCard(m){
   const c = el('div','fcard'); c.dataset.id = m.id;
   c.appendChild(photo(m,'ph'));
   c.appendChild(el('h3',null,m.name));
   c.appendChild(el('p',null,m.description || ''));
-  c.appendChild(priceEl(m));
+  const pr = priceEl(m); if (pr) c.appendChild(pr);
   return c;
 }
 function card(m){
   const c = el('div','card'); c.appendChild(photo(m,'ph'));
-  const b = el('div','body'); b.appendChild(el('h4',null,m.name)); b.appendChild(priceEl(m)); c.appendChild(b);
+  const b = el('div','body'); b.appendChild(el('h4',null,m.name)); const pr = priceEl(m); if (pr) b.appendChild(pr); c.appendChild(b);
   return c;
 }
 function withArrows(rail){

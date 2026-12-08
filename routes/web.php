@@ -75,6 +75,8 @@ Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('adm
     Route::delete('/meja/{table}', [AdminController::class, 'tableDestroy'])->name('tables.destroy');
     Route::get('/qr', fn () => redirect()->route('admin.tables', ['tab' => 'qr']))->name('qr');
     Route::get('/qr/print', [AdminController::class, 'qrPrint'])->name('qr.print');
+    Route::get('/tampilan-menu', [\App\Http\Controllers\MenuBoardController::class, 'form'])->name('board');
+    Route::post('/tampilan-menu', [\App\Http\Controllers\MenuBoardController::class, 'update'])->name('board.update');
     Route::get('/menu', [AdminController::class, 'menus'])->name('menus');
     Route::post('/menu', [AdminController::class, 'menuStore'])->name('menus.store');
     Route::put('/menu/{menu}', [AdminController::class, 'menuUpdate'])->name('menus.update');
