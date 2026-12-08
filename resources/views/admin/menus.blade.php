@@ -267,6 +267,12 @@
             JPG, JPEG, PNG, WEBP • maksimal 5 MB
           </p>
 
+          @foreach([2, 3] as $n)
+            <label class="block text-xs text-gray-600 mt-2">Foto {{ $n }} (opsional)
+              <input type="file" name="image_{{ $n }}" accept="image/jpeg,image/png,image/webp" class="w-full text-sm mt-1">
+            </label>
+          @endforeach
+
         </div>
 
         <div class="flex items-center justify-between gap-3">
@@ -462,6 +468,21 @@
 
         </div>
 
+
+        {{-- FOTO TAMBAHAN (total maksimal 3) --}}
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          @foreach([2, 3] as $n)
+            @php $url = $m->{'image_url_' . $n}; @endphp
+            <div class="border rounded-lg p-2 min-w-0">
+              <div class="text-xs text-gray-600 mb-1">Foto {{ $n }}</div>
+              @if($url)
+                <img src="{{ $url }}" class="w-20 h-20 rounded-lg object-cover border mb-1" alt="Foto {{ $n }}">
+                <label class="flex items-center gap-1 text-xs text-red-600 mb-1"><input type="checkbox" name="remove_image_{{ $n }}" value="1"> Hapus foto</label>
+              @endif
+              <input type="file" name="image_{{ $n }}" accept="image/jpeg,image/png,image/webp" class="w-full text-[11px]">
+            </div>
+          @endforeach
+        </div>
 
         {{-- STATUS + SAVE --}}
         <div class="flex items-center justify-between gap-3 mt-3">
@@ -709,8 +730,9 @@ function imageUpload() {
 
         validateBeforeSubmit(event) {
 
-            const file =
-                event.target.querySelector('input[type=file]')?.files?.[0];
+            const file = Array.from(event.target.querySelectorAll('input[type=file]'))
+                .map(i => i.files[0]).filter(Boolean)
+                .find(f => !['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 5 * 1024 * 1024);
 
             if (!file) return;
 
@@ -878,8 +900,9 @@ function menuEditor(initialGroups) {
 
             const form = event.target;
 
-            const file =
-                form.querySelector('input[type=file]')?.files?.[0];
+            const file = Array.from(form.querySelectorAll('input[type=file]'))
+                .map(i => i.files[0]).filter(Boolean)
+                .find(f => !['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 5 * 1024 * 1024);
 
             if (file) {
 
