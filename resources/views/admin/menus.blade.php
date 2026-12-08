@@ -197,7 +197,9 @@
   {{-- =========================
        TAMBAH MENU
   ========================== --}}
-  <div class="bg-white rounded-xl shadow p-4 mb-5"
+  @include('partials.menu_toolbar')
+
+  <div class="bg-white rounded-xl shadow p-4 mb-5" id="form-baru" @if(!$errors->any()) hidden @endif
        x-data="imageUpload()">
 
     <h2 class="font-semibold mb-4">Tambah Menu Baru</h2>
@@ -306,6 +308,8 @@
   @foreach($menus as $m)
 
     <div class="bg-white rounded-xl shadow p-4"
+         data-produk="{{ mb_strtolower($m->name) }}"
+         data-section="{{ \App\Support\Katalog::sectionOf($m, $sections) }}"
          x-data="menuEditor(@js($m->addonGroups->map(function($g) {
             return [
                 'id' => $g->id,
@@ -332,7 +336,7 @@
           <div class="min-w-0">
             <div class="menu-admin-title truncate">{{ $m->name }}</div>
             <div class="menu-admin-meta">
-              {{ $m->category }} · Rp {{ number_format($m->promo_price ?: $m->price, 0, ',', '.') }}
+              Rp {{ number_format($m->promo_price ?: $m->price, 0, ',', '.') }}
             </div>
           </div>
         </div>
@@ -355,6 +359,17 @@
           </svg>
         </button>
       </div>
+
+      {{-- Pindah section: langsung tersimpan saat dipilih --}}
+      @php $kini = \App\Support\Katalog::sectionOf($m, $sections); @endphp
+      <form method="POST" action="{{ route('admin.menus.section', $m) }}" class="flex items-center gap-2 px-4 pb-1">
+        @csrf
+        <label for="sec-{{ $m->id }}" class="text-xs text-gray-500">Section</label>
+        <select id="sec-{{ $m->id }}" name="section" onchange="this.form.submit()" class="flex-1 min-w-0 border rounded-lg p-2 text-sm bg-white">
+          @if($kini === 'Lainnya')<option value="" selected disabled>Pilih section</option>@endif
+          @foreach($sections as $s)<option value="{{ $s }}" @selected($kini === $s)>{{ $s }}</option>@endforeach
+        </select>
+      </form>
 
       <template x-teleport="body">
         <div x-show="editOpen"
@@ -679,9 +694,11 @@
 @endforeach
 
   </div>
-        
+  <p id="kosong" class="text-center text-sm text-gray-400 py-6" hidden>Belum ada produk di sini.</p>
 
 </div>
+
+@include('partials.menu_toolbar_js')
 
 
 <script>
