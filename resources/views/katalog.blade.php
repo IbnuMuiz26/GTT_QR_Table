@@ -68,6 +68,24 @@ footer{padding-top:2.5rem;color:var(--mute);font-size:.88rem}
 .ph.flat{height:6.4rem;margin-top:-1.2rem;align-items:center}
 .ph.flat img{border-radius:14px;max-width:100%;filter:none;box-shadow:0 8px 14px -8px var(--shadow)}
 body{margin:0}
+.card{cursor:pointer}
+.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+dialog.det{width:min(26rem,calc(100% - 32px));max-height:88vh;padding:0;border:0;border-radius:22px;background:var(--bg);color:var(--ink);overflow:auto}
+dialog.det::backdrop{background:rgba(30,12,0,.6)}
+.det-x{position:absolute;top:.6rem;right:.6rem;z-index:2;width:2.4rem;height:2.4rem;border-radius:50%;border:0;background:var(--accent);color:var(--accentink);font-size:1.4rem;line-height:1;cursor:pointer}
+.det-gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--band)}
+.det-gal::-webkit-scrollbar{display:none}
+.det-gal img{flex:0 0 100%;width:100%;height:17rem;object-fit:contain;padding:1rem;scroll-snap-align:center}
+.det-dots{display:flex;justify-content:center;gap:.3rem;padding-top:.5rem}
+.det-dots button{width:1.6rem;height:1.6rem;border:0;background:transparent;padding:0;cursor:pointer}
+.det-dots button::before{content:"";display:block;width:.55rem;height:.55rem;margin:auto;border-radius:50%;background:var(--line)}
+.det-dots button[aria-current="true"]::before{background:var(--accent)}
+.det-bd{padding:.6rem 1.2rem 1.4rem}
+.det-bd h3{margin:0 0 .4rem;font:800 1.4rem/1.2 "Bricolage Grotesque",sans-serif}
+.det-bd p{margin:0 0 .6rem;color:var(--mute);white-space:pre-line}
+.det-bd h4{margin:.8rem 0 .2rem;font-size:.9rem}
+.det-bd ul{margin:0;padding-left:1.1rem;font-size:.9rem}
+.det-price{font:800 1.2rem "Bricolage Grotesque",sans-serif;color:var(--price)}
 </style>
 </head>
 <body>
@@ -100,7 +118,19 @@ body{margin:0}
   $cut = $file || $unggah;
   $src = $file && !$unggah ? '/img/katalog/' . $m->id . '.webp' : ($m->image_url ?: '/images/no-image.svg');
 @endphp
-<article class="card">
+@php
+  $detail = [
+    'nama' => $m->name,
+    'ket' => $m->description,
+    'harga' => $harga ? $rp($m->price) : null,
+    'foto' => array_values(array_filter([$src, $m->image_url_2, $m->image_url_3])),
+    'opsi' => $m->addonGroups->map(fn ($g) => [
+      'nama' => $g->name,
+      'isi' => $g->options->map(fn ($o) => $o->name . ($harga && $o->price > 0 ? ' (+' . $rp($o->price) . ')' : ''))->values(),
+    ])->values(),
+  ];
+@endphp
+<article class="card" tabindex="0" role="button" aria-haspopup="dialog" data-detail="{{ json_encode($detail) }}">
   <div class="ph{{ $cut ? '' : ' flat' }}"><img src="{{ $src }}" alt="{{ $m->name }}" loading="lazy" decoding="async"></div>
   <div class="bd">@if(in_array($m->id, $andalan))<span class="tag">Andalan</span>@endif<h3>{{ $m->name }}</h3>@if($m->description)<p>{{ $m->description }}</p>@endif @if($harga)<div class="pr">{{ $rp($m->price) }}</div>@endif</div>
 </article>
@@ -110,6 +140,10 @@ body{margin:0}
 <div class="empty">Belum ada menu.</div>
 @endforelse
 </main>
+<dialog class="det" id="det" aria-labelledby="det-nama">
+<button type="button" class="det-x" aria-label="Tutup">&times;</button>
+<div class="det-gal"></div><div class="det-dots"></div><div class="det-bd"></div>
+</dialog>
 <footer><div class="wrap">Menu dan ketersediaan dapat berubah sewaktu-waktu.</div></footer>
 <script>
 (function(){
@@ -159,7 +193,7 @@ function build(r){
   var seen=[];
   var all=set.concat(set,set).map(function(c,i){
     if(i>=set.length&&i<set.length+list.length)return c;
-    var d=c.cloneNode(true);d.setAttribute("aria-hidden","true");return d;
+    var d=c.cloneNode(true);d.setAttribute("aria-hidden","true");d.tabIndex=-1;return d;
   });
   r.el.replaceChildren.apply(r.el,all);
   r.n=set.length;r.period=all[r.n].offsetLeft-all[0].offsetLeft;
@@ -204,6 +238,38 @@ function ikuti(){
   });
 }
 addEventListener("scroll",ikuti,{passive:true});ikuti();
+})();
+</script>
+<script>
+(function(){
+// Ketuk kartu menu untuk melihat detail dan foto (maksimal 3, bisa digeser).
+var dlg=document.getElementById("det"),gal=dlg.querySelector(".det-gal"),dots=dlg.querySelector(".det-dots"),bd=dlg.querySelector(".det-bd");
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e;}
+function tandai(){var i=Math.round(gal.scrollLeft/(gal.clientWidth||1));[].forEach.call(dots.children,function(d,k){d.setAttribute("aria-current",k===i?"true":"false")});}
+function buka(card){
+  var d=JSON.parse(card.dataset.detail);
+  gal.replaceChildren();dots.replaceChildren();bd.replaceChildren();
+  d.foto.forEach(function(src,i){
+    var im=el("img");im.src=src;im.alt=d.nama+" "+(i+1);gal.appendChild(im);
+    if(d.foto.length>1){var b=el("button");b.type="button";b.setAttribute("aria-label","Foto "+(i+1));b.onclick=function(){gal.scrollTo({left:i*gal.clientWidth,behavior:"smooth"})};dots.appendChild(b);}
+  });
+  var h=el("h3",null,d.nama);h.id="det-nama";bd.appendChild(h);
+  if(d.ket)bd.appendChild(el("p",null,d.ket));
+  if(d.harga)bd.appendChild(el("div","det-price",d.harga));
+  d.opsi.forEach(function(g){
+    if(!g.isi.length)return;
+    bd.appendChild(el("h4",null,g.nama));
+    var u=el("ul");g.isi.forEach(function(o){u.appendChild(el("li",null,o))});bd.appendChild(u);
+  });
+  dlg.showModal();document.documentElement.style.overflow="hidden";
+  dlg.scrollTop=0;gal.scrollLeft=0;tandai();
+}
+document.addEventListener("click",function(e){var c=e.target.closest(".card");if(c)buka(c);});
+document.addEventListener("keydown",function(e){if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault();buka(e.target);}});
+gal.addEventListener("scroll",tandai,{passive:true});
+dlg.querySelector(".det-x").onclick=function(){dlg.close()};
+dlg.addEventListener("click",function(e){if(e.target===dlg)dlg.close();});
+dlg.addEventListener("close",function(){document.documentElement.style.overflow="";});
 })();
 </script>
 </body>

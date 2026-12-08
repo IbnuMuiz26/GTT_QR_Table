@@ -17,7 +17,7 @@ class KatalogController extends Controller
         $store = CurrentStore::store();
         $sections = Katalog::sections();
         $andalan = array_filter(array_map('intval', explode(',', (string) Setting::get('katalog_andalan', ''))));
-        $menus = Menu::where('is_available', true)->orderBy('category')->get()
+        $menus = Menu::where('is_available', true)->with('addonGroups.options')->orderBy('category')->get()
             ->sortBy(fn ($m) => [$m->category, in_array($m->id, $andalan) ? 0 : 1, $m->name])->values();
         // Foto PNG transparan yang diunggah lewat halaman Menu (disimpan sebagai image/png) juga tampil cutout.
         $png = MenuImage::whereIn('menu_id', $menus->pluck('id'))->where('slot', 1)->where('mime', 'image/png')->pluck('menu_id')->flip();

@@ -34,6 +34,9 @@ class AdminController extends Controller {
     }
 
     public function menus() { return view('admin.menus', ['menus' => Menu::with('addonGroups.options')->orderBy('category')->orderBy('name')->get(), 'sections' => \App\Support\Katalog::sections()]); }
+    /** Slot foto produk (maksimal 3): slot => [nama isian, kolom]. */
+    private const FOTO = [1 => ['image', 'image_url'], 2 => ['image_2', 'image_url_2'], 3 => ['image_3', 'image_url_3']];
+
     private function menuData(Request $r) {
         $d = $r->validate([
             'name' => 'required|max:80',
@@ -42,10 +45,11 @@ class AdminController extends Controller {
             'promo_price' => 'nullable|integer|min:0',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'image_2' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'image_3' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'description' => 'nullable|string|max:300',
         ]);
 
-        unset($d['image'], $d['image_2']);
+        unset($d['image'], $d['image_2'], $d['image_3']);
 
         $d['is_available'] = $r->boolean('is_available');
 
@@ -56,9 +60,9 @@ class AdminController extends Controller {
         $d = $this->menuData($r);
         $menu = Menu::create($d);
 
-        foreach ([1 => 'image', 2 => 'image_2'] as $slot => $field) {
+        foreach (self::FOTO as $slot => [$field, $column]) {
             if ($r->hasFile($field)) {
-                $menu->update([$slot === 1 ? 'image_url' : 'image_url_2' => MenuImage::put($menu, $slot, $r->file($field))]);
+                $menu->update([$column => MenuImage::put($menu, $slot, $r->file($field))]);
             }
         }
 
@@ -69,9 +73,12 @@ class AdminController extends Controller {
         $d = $this->menuData($r);
 
         // Upload hanya jika file baru dipilih; jika kosong, gambar lama tetap.
-        foreach ([1 => 'image', 2 => 'image_2'] as $slot => $field) {
+        foreach (self::FOTO as $slot => [$field, $column]) {
             if ($r->hasFile($field)) {
-                $d[$slot === 1 ? 'image_url' : 'image_url_2'] = MenuImage::put($menu, $slot, $r->file($field));
+                $d[$column] = MenuImage::put($menu, $slot, $r->file($field));
+            } elseif ($slot > 1 && $r->boolean('remove_' . $field)) {
+                MenuImage::where('menu_id', $menu->id)->where('slot', $slot)->delete();
+                $d[$column] = null;
             }
         }
 
@@ -159,7 +166,7 @@ class AdminController extends Controller {
         return back()->with('ok', 'Menu dan tambahan berhasil disimpan');
     }
     public function menuDestroy(Menu $menu) {
-        foreach ([$menu->image_url, $menu->image_url_2] as $url) {
+        foreach ([$menu->image_url, $menu->image_url_2, $menu->image_url_3] as $url) {
             if ($url && str_starts_with($url, '/storage/')) {
                 Storage::disk('public')->delete(substr($url, strlen('/storage/')));
             }

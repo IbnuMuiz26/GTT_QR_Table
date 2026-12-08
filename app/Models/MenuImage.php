@@ -7,7 +7,7 @@ use Illuminate\Http\UploadedFile;
 class MenuImage extends Model {
     protected $guarded = [];
 
-    /** Simpan (ganti) gambar slot 1/2 dan kembalikan URL-nya. Gambar dikecilkan max 800px. PNG/WebP transparan tetap PNG (untuk tampilan cutout). */
+    /** Simpan (ganti) gambar slot 1-3 dan kembalikan URL-nya. Gambar dikecilkan max 800px. PNG/WebP transparan tetap PNG (untuk tampilan cutout). */
     public static function put(Menu $menu, int $slot, UploadedFile $file): string {
         [$raw, $mime] = static::encode(file_get_contents($file->getRealPath()), $file->getMimeType() ?: 'image/jpeg');
         static::updateOrCreate(['menu_id' => $menu->id, 'slot' => $slot], ['mime' => $mime, 'data' => base64_encode($raw)]);
