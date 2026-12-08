@@ -48,12 +48,6 @@
   </div>
 </div>
 
-<form method="POST" action="{{ route('admin.katalog.harga') }}" class="bg-white rounded-lg shadow p-4 max-w-md mb-4 flex items-center justify-between gap-3">
-  @csrf
-  <div class="min-w-0"><h2 class="font-semibold">Harga di halaman</h2><p class="text-xs text-gray-500">{{ $harga ? 'Harga sedang tampil.' : 'Harga sedang disembunyikan.' }}</p></div>
-  <button class="shrink-0 rounded px-3 py-2 text-sm {{ $harga ? 'bg-slate-800 text-white' : 'bg-orange-600 text-white' }}">{{ $harga ? 'Sembunyikan harga' : 'Tampilkan harga' }}</button>
-</form>
-
 <form method="POST" action="{{ route('admin.katalog.update') }}" class="space-y-4 max-w-md">
   @csrf
   <div class="bg-white rounded-lg shadow p-4 space-y-3">
