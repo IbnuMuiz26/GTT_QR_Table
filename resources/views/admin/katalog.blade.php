@@ -1,8 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Halaman Menu')
+@section('title', $tab === 'section' ? 'Adds' : 'Beranda')
 @section('content')
-<h1 class="text-xl font-bold mb-1">Halaman Menu</h1>
-<p class="text-sm text-gray-500 mb-3">Pengaturan halaman menu publik toko {{ $store->name ?? '' }}.</p>
+@if($tab !== 'section')
+<h1 class="text-xl font-bold mb-1">Beranda</h1>
+<p class="text-sm text-gray-500 mb-3">Atur tampilan halaman utama website, mulai dari banner, informasi, hingga konten yang ditampilkan kepada pengunjung.</p>
+@endif
 @include('partials.katalog_tabs', ['aktif' => $tab])
 
 @if(session('ok'))<div class="bg-green-50 text-green-700 text-sm rounded p-2 mb-3 max-w-md">{{ session('ok') }}</div>@endif
@@ -33,7 +35,7 @@
     <button type="button" data-del class="text-red-600 text-xs px-2">Hapus</button>
   </div></template>
   <button type="button" data-add class="w-full border rounded p-2 text-sm">+ Tambah section</button>
-  @if($jumlah['Lainnya'] ?? 0)<p class="text-xs text-orange-700">{{ $jumlah['Lainnya'] }} produk belum punya section. Pilih di tab Produk.</p>@endif
+  @if($jumlah['Lainnya'] ?? 0)<p class="text-xs text-orange-700">{{ $jumlah['Lainnya'] }} produk belum punya section. Pilih di tab Menu.</p>@endif
   <button class="w-full bg-slate-800 text-white rounded p-2">Simpan section</button>
 </form>
 @else
