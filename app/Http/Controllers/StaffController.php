@@ -237,6 +237,9 @@ class StaffController extends Controller {
             return back()->withErrors(['shift' => 'Sudah ada shift yang terbuka.']);
         }
         Shift::create(['opened_by' => $r->user()->id, 'opened_at' => now(), 'status' => 'open']);
+        if ($r->input('from') === 'login') {
+            return redirect()->route('staff.orders')->with('ok', 'Shift dibuka. Jangan lupa clerek saat selesai bertugas.');
+        }
         return redirect()->route('staff.shift')->with('ok', 'Shift dibuka.');
     }
 

@@ -74,7 +74,7 @@
     ['key'=>'laporan','icon'=>'laporan','label'=>'Laporan','routeName'=>'staff.laporan','url'=>route('staff.laporan'),'min'=>4],
     ['key'=>'reprint','icon'=>'print','label'=>'Reprint','action'=>'reprint'],
     ['key'=>'clerek','icon'=>'clerek','label'=>'Clerek','action'=>'clerek'],
-    ['key'=>'histori','icon'=>'histori','label'=>'Pesanan Selesai','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
+    ['key'=>'histori','icon'=>'histori','label'=>'Pesanan Selesai','short'=>'Selesai','routeName'=>'staff.histori','url'=>route('staff.histori'),'min'=>4],
     ['key'=>'setelan','icon'=>'sliders','label'=>'Konfigurasi','action'=>'setelan'],
     ['key'=>'kodevoid','icon'=>'void','label'=>'Kode Void','routeName'=>'staff.voidcode','url'=>route('staff.voidcode'),'min'=>4],
     ['key'=>'toko','icon'=>'toko','label'=>'Toko','routeName'=>'admin.toko','url'=>route('admin.toko'),'min'=>5,'owner'=>true],
@@ -92,8 +92,11 @@
   $staleShift = (session()->pull('shift_prompt') && $grade >= 4)
     ? \App\Models\Shift::with('opener')->where('status', 'open')->where('opened_at', '<=', now()->subHours(12))->oldest('opened_at')->first()
     : null;
+  // Popup sekali setelah login Staff/Admin saat belum ada shift terbuka: tanya apakah mau membuka shift
+  $askShift = (session()->pull('shift_ask') && $grade >= 4 && !\App\Models\Shift::current());
 @endphp
 <div x-data="{
+      askOpen: {{ $askShift ? 'true' : 'false' }},
       staleOpen: {{ $staleShift ? 'true' : 'false' }},
       settingsOpen:false, setelanOpen:false, drawerOpen:false, reprintOpen:false, notifOpen:false, notifPanelOpen:false, hasUnread:false,
       kalkulatorOpen:false, clerekOpen:false, clerekStep2Open:false, clerekNik:'', clerekPassword:''
@@ -300,6 +303,21 @@
     </div>
   </div>
 
+  @if($askShift)
+  <div x-show="askOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <form method="POST" action="{{ route('staff.shift.open') }}" class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 text-gray-800">
+      @csrf
+      <input type="hidden" name="from" value="login">
+      <h2 class="font-bold text-lg mb-1">Buka shift?</h2>
+      <p class="text-sm text-gray-600 mb-4">Kalau ya, shift atas nama Anda. Shift harus ditutup dengan clerek saat selesai bertugas.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" @click="askOpen=false" class="border rounded-lg py-2.5 font-semibold">Tidak</button>
+        <button class="bg-slate-800 text-white rounded-lg py-2.5 font-semibold">Ya, buka shift</button>
+      </div>
+    </form>
+  </div>
+  @endif
+
   @if($staleShift)
   <div x-show="staleOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 text-gray-800">
@@ -423,11 +441,11 @@ window.__markNotifSeen = function () {
   primary.forEach(item => {
     const active = isActive(item);
     const style = active ? 'style="color:var(--brand-primary)"' : '';
-    const cls = 'flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] ' + (active ? 'bg-slate-50' : 'text-slate-500');
+    const cls = 'flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-2 px-0.5 text-[11px] leading-tight whitespace-nowrap ' + (active ? 'bg-slate-50' : 'text-slate-500');
     if (item.action) {
-      navHtml += `<button type="button" ${style} onclick="__bumpMenuUsage('${item.key}')" ${actionAttr(item)} class="${cls}">${svg(item.icon)}${item.label}</button>`;
+      navHtml += `<button type="button" ${style} onclick="__bumpMenuUsage('${item.key}')" ${actionAttr(item)} class="${cls}">${svg(item.icon)}${item.short || item.label}</button>`;
     } else {
-      navHtml += `<a href="${item.url}" ${style} onclick="__bumpMenuUsage('${item.key}')" class="${cls}">${svg(item.icon)}${item.label}</a>`;
+      navHtml += `<a href="${item.url}" ${style} onclick="__bumpMenuUsage('${item.key}')" class="${cls}">${svg(item.icon)}${item.short || item.label}</a>`;
     }
   });
   if (rest.length > 0) {
