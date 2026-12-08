@@ -29,6 +29,7 @@
       <h2 class="font-semibold">Menu yang ditampilkan</h2>
       <div class="text-xs flex gap-3"><button type="button" class="underline" @click="all(true)">Semua</button><button type="button" class="underline" @click="all(false)">Kosongkan</button></div>
     </div>
+    <p class="text-xs text-gray-500 mb-2">Foto <b>PNG tanpa latar (transparan)</b> otomatis tampil bergaya cutout (melayang tanpa kotak). Foto biasa tetap tampil dalam kotak. Unggah ulang foto menu sebagai PNG transparan lewat halaman Menu.</p>
     <p class="text-xs text-gray-500 mb-2">Menu yang ditandai habis di halaman Menu tidak tampil walau dicentang.</p>
     @forelse($menus as $cat => $items)
       <div class="text-xs font-semibold text-gray-500 uppercase mt-3 mb-1">{{ $cat }}</div>

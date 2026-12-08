@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Menu, Setting, Store};
+use App\Models\{Menu, MenuImage, Setting, Store};
 use Illuminate\Http\Request;
 
 /** Halaman menu publik (hanya lihat, tanpa keranjang/checkout). Toko ditentukan dari kode toko di URL. */
@@ -23,14 +23,17 @@ class MenuBoardController extends Controller
         abort_unless($store && $store->is_active, 404);
 
         $hidden = json_decode((string) Setting::get('board_hidden', '[]'), true) ?: [];
-        $menus = Menu::where('is_available', true)->whereNotIn('id', $hidden)->orderBy('category')->orderBy('name')->get()
-            ->map(fn ($m) => [
+        $items = Menu::where('is_available', true)->whereNotIn('id', $hidden)->orderBy('category')->orderBy('name')->get();
+        // Foto PNG transparan (disimpan sebagai image/png) ditampilkan bergaya cutout.
+        $png = MenuImage::whereIn('menu_id', $items->pluck('id'))->where('slot', 1)->where('mime', 'image/png')->pluck('menu_id')->flip();
+        $menus = $items->map(fn ($m) => [
                 'id' => $m->id,
                 'name' => $m->name,
                 'category' => $m->category ?: 'Umum',
                 'price' => (int) $m->price,
                 'promo' => ($m->promo_price && $m->promo_price < $m->price) ? (int) $m->promo_price : null,
                 'image' => $m->image_url ?: null,
+                'cutout' => $m->image_url && isset($png[$m->id]),
                 'description' => $m->description ?: null,
             ])->values();
 

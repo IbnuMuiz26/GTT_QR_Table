@@ -51,6 +51,12 @@ h2.title{font-size:20px;font-weight:700;color:var(--orange);text-decoration:unde
 .card{width:148px;background:var(--cream);border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 0 var(--cream-3)}
 .card .ph{width:100%;aspect-ratio:1/1;background:var(--cream-3);display:flex;align-items:center;justify-content:center}
 .card .body{padding:10px 11px 13px}
+/* Cutout: foto PNG transparan melayang tanpa kotak */
+.fcard.cutc{padding-top:104px}
+.fcard .ph.cut{top:-66px;width:156px;height:156px;margin-left:-78px;border-radius:0;overflow:visible;background:none;box-shadow:none}
+.fcard .ph.cut img{object-fit:contain;filter:drop-shadow(0 12px 10px rgba(78,51,25,.30))}
+.card .ph.cut{background:none;padding:8%}
+.card .ph.cut img{object-fit:contain;filter:drop-shadow(0 8px 7px rgba(78,51,25,.28))}
 .card h4{font-size:13.5px;font-weight:700;line-height:1.25;min-height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .price{margin-top:6px;font-size:14px}
 .card .price s{display:block;margin:0 0 1px}
@@ -95,8 +101,8 @@ const tpl = document.getElementById('logo-tpl');
 const logo = () => tpl.content.firstElementChild.cloneNode(true);
 function el(tag, cls, text){const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e}
 function photo(m, cls){
-  const ph = el('div', cls);
-  const fallback = () => { ph.replaceChildren(); const w = el('div','logo'); w.appendChild(logo()); ph.appendChild(w); };
+  const ph = el('div', cls + (m.cutout && m.image ? ' cut' : ''));
+  const fallback = () => { ph.classList.remove('cut'); ph.replaceChildren(); const w = el('div','logo'); w.appendChild(logo()); ph.appendChild(w); };
   if (m.image) { const i = el('img'); i.src = m.image; i.alt = m.name; i.loading = 'lazy'; i.onerror = fallback; ph.appendChild(i); } else fallback();
   return ph;
 }
@@ -107,7 +113,7 @@ if (DATA.text) { const n = document.getElementById('note'); n.textContent = DATA
 if (!DATA.showPrice) document.body.classList.add('nopr');
 
 function featCard(m){
-  const c = el('div','fcard'); c.dataset.id = m.id;
+  const c = el('div','fcard' + (m.cutout && m.image ? ' cutc' : '')); c.dataset.id = m.id;
   c.appendChild(photo(m,'ph'));
   c.appendChild(el('h3',null,m.name));
   c.appendChild(el('p',null,m.description || ''));
