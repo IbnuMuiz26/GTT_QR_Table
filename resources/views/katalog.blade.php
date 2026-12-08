@@ -62,7 +62,7 @@ body{margin:0}
 <div class="k">Menu</div>
 <h1>{{ $judul }}</h1>
 @if($tagline)<p>{{ $tagline }}</p>@endif
-<div class="meta"><span>{{ $count }} menu</span>@if($min)<span>Mulai {{ $rp($min) }}</span>@endif @if($info)<span>{{ $info }}</span>@endif</div>
+<div class="meta"><span>{{ $count }} menu</span>@if($min && $harga)<span>Mulai {{ $rp($min) }}</span>@endif @if($info)<span>{{ $info }}</span>@endif</div>
 @if($jam || $maps || $ig || $email)
 <div class="info">
   @if($jam)<div>Jam operasional {{ $jam }}</div>@endif
@@ -84,7 +84,7 @@ body{margin:0}
 @foreach($list as $m)
 <article class="card" data-name="{{ strtolower($m->name . ' ' . $m->description) }}">
   <div class="ph"><img src="{{ $m->image_url ?: '/images/no-image.svg' }}" alt="{{ $m->name }}" width="480" height="480" loading="lazy" decoding="async">@if(in_array($m->id, $andalan))<span class="tag">Andalan</span>@endif</div>
-  <div class="bd"><h3>{{ $m->name }}</h3>@if($m->description)<p>{{ $m->description }}</p>@endif<div class="pr">{{ $rp($m->price) }}</div></div>
+  <div class="bd"><h3>{{ $m->name }}</h3>@if($m->description)<p>{{ $m->description }}</p>@endif@if($harga)<div class="pr">{{ $rp($m->price) }}</div>@endif</div>
 </article>
 @endforeach
 </div></section>
@@ -93,7 +93,7 @@ body{margin:0}
 @endforelse
 <div class="empty" id="empty" hidden>Menu tidak ditemukan. Coba kata lain.</div>
 </main>
-<footer><div class="wrap">Harga dalam rupiah. Menu dan ketersediaan dapat berubah sewaktu-waktu.</div></footer>
+<footer><div class="wrap">@if($harga)Harga dalam rupiah. @endif Menu dan ketersediaan dapat berubah sewaktu-waktu.</div></footer>
 <script>
 (function(){
 var f="all",q=document.getElementById("q"),btns=document.querySelectorAll(".tabs button");

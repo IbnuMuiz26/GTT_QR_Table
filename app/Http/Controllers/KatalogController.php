@@ -27,6 +27,7 @@ class KatalogController extends Controller
             'email' => Setting::get('katalog_email', ''),
             'hashtag' => Setting::get('katalog_hashtag', ''),
             'info' => Setting::get('katalog_info', ''),
+            'harga' => Setting::get('katalog_harga', '0') === '1',
             'andalan' => $andalan,
             'groups' => $menus->groupBy('category'),
             'count' => $menus->count(),
@@ -51,6 +52,14 @@ class KatalogController extends Controller
         $d['menusAll'] = Menu::where('is_available', true)->orderBy('category')->orderBy('name')->get();
         $d['url'] = route('katalog', ['code' => CurrentStore::code()]);
         return view('admin.katalog', $d);
+    }
+
+    /** Sakelar 1 klik: tampil/sembunyikan semua harga (bawaan: disembunyikan). */
+    public function toggleHarga()
+    {
+        $on = Setting::get('katalog_harga', '0') === '1';
+        Setting::set('katalog_harga', $on ? '0' : '1');
+        return back()->with('ok', $on ? 'Harga disembunyikan.' : 'Harga ditampilkan.');
     }
 
     public function update(Request $r)

@@ -84,6 +84,7 @@ Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('adm
     Route::delete('/menu/addon-option/{option}', [AdminController::class, 'addonOptionDestroy'])->name('menus.addonOption.destroy');
     Route::get('/halaman-menu', [\App\Http\Controllers\KatalogController::class, 'form'])->name('katalog.form');
     Route::post('/halaman-menu', [\App\Http\Controllers\KatalogController::class, 'update'])->name('katalog.update');
+    Route::post('/halaman-menu/harga', [\App\Http\Controllers\KatalogController::class, 'toggleHarga'])->name('katalog.harga');
     Route::get('/karyawan', [AdminController::class, 'karyawan'])->name('karyawan');
     Route::post('/karyawan', [AdminController::class, 'karyawanStore'])->name('karyawan.store');
     Route::put('/karyawan/{karyawan}', [AdminController::class, 'karyawanUpdate'])->name('karyawan.update');
