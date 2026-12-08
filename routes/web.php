@@ -12,8 +12,10 @@ Route::post('/login/toko', [AuthController::class, 'toko'])->middleware('throttl
 Route::post('/login/nama', [AuthController::class, 'lookup'])->middleware('throttle:login-lookup')->name('login.lookup');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+Route::get('/menu', [\App\Http\Controllers\MenuBoardController::class, 'index'])->name('menuboard.index');
 Route::get('/menu-img/{menu}/{slot}', [PublicOrderController::class, 'menuImage'])->whereNumber('slot')->name('menu.image');
 Route::middleware(['store.route', 'throttle:300,1'])->group(function () {
+    Route::get('/menu/{kode}', [\App\Http\Controllers\MenuBoardController::class, 'show'])->name('menuboard.show');
     Route::get('/m/{token}', [PublicOrderController::class, 'menu'])->name('order.menu');
     Route::post('/m/{token}/ringkasan', [PublicOrderController::class, 'checkout'])->name('order.checkout');
     Route::get('/m/{token}/ringkasan', [PublicOrderController::class, 'summary'])->name('order.summary');

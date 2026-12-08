@@ -16,6 +16,9 @@ class StoreFromRoute
             $sid = $o instanceof Order ? $o->store_id : Order::withoutGlobalScopes()->where('code', $o)->value('store_id');
         } elseif ($t = $r->route('token')) {
             $sid = DiningTable::withoutGlobalScopes()->where('token', $t)->value('store_id');
+        } elseif ($k = $r->route('kode')) {
+            $sid = Store::where('code', strtoupper((string) $k))->value('id');
+            abort_unless($sid, 404);
         } elseif ($c = $r->route('code')) {
             $sid = Order::withoutGlobalScopes()->where('code', $c)->value('store_id');
         }
