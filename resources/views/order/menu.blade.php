@@ -116,7 +116,7 @@ $menuJson = $menus->map(function ($m) {
         <template x-for="m in visible.filter(x=>x.category===cat)" :key="m.id">
           <div class="o-card o-prod" @click="openDetail(m)">
             <div class="relative">
-              <img :src="m.image || '/images/no-image.svg'" :alt="m.name" loading="lazy">
+              <img :src="m.image || '/images/no-image.svg'" @error="gambarCadangan($event.target, m.id)" :alt="m.name" loading="lazy">
               <span x-show="m.promoPrice && m.promoPrice < m.price" class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold rounded-full px-2 py-1">PROMO</span>
             </div>
             <div class="p-3 flex-1 flex flex-col justify-between gap-2">
@@ -144,7 +144,7 @@ $menuJson = $menus->map(function ($m) {
           <div class="relative">
             <div class="o-gal">
               <template x-for="src in [activeMenu.image || '/images/no-image.svg', ...(activeMenu.photos || [])]" :key="src">
-                <img :src="src" :alt="activeMenu.name">
+                <img :src="src" @error="gambarCadangan($event.target, activeMenu.id)" :alt="activeMenu.name">
               </template>
             </div>
             <button type="button" @click="closeDetail()"
@@ -187,7 +187,7 @@ $menuJson = $menus->map(function ($m) {
           </div>
 
           <div class="flex gap-3 p-4 border-b">
-            <img :src="activeMenu.image || 'https://placehold.co/100x100?text=No+Image'"
+            <img :src="activeMenu.image || '/images/no-image.svg'" @error="gambarCadangan($event.target, activeMenu.id)"
                  class="w-20 h-20 object-cover rounded-xl bg-gray-100 shrink-0" :alt="activeMenu.name">
             <div class="flex-1 min-w-0">
               <div class="font-semibold text-base" x-text="activeMenu.name"></div>
@@ -308,6 +308,14 @@ $menuJson = $menus->map(function ($m) {
 </div>
 
 <script>
+// Foto di database tidak bisa dimuat: pakai foto bawaan, lalu gambar kosong.
+function gambarCadangan(img, id) {
+  const tahap = Number(img.dataset.tahap || 0);
+  if (tahap > 1) return;
+  img.dataset.tahap = tahap + 1;
+  img.src = tahap === 0 ? '/img/katalog/' + id + '.webp' : '/images/no-image.svg';
+}
+
 function imageGallery(menu) {
   return {
     index: 0,
