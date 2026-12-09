@@ -241,7 +241,7 @@
         <p>Android tidak mengizinkan web mencetak tanpa ketukan, jadi perlu satu ketukan per pesanan baru.</p>
       </div>
 
-      <p class="text-xs text-gray-500 mt-3">Pengaturan ini hanya berlaku di perangkat ini. Print otomatis jalan selama halaman kasir terbuka.</p>
+      <p class="text-xs text-gray-500 mt-3">Berlaku di perangkat ini. Print otomatis jalan saat halaman kasir terbuka.</p>
     </div>
   </div>
 

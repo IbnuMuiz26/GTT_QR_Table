@@ -17,7 +17,7 @@
       <option value="4">Grade 4 - Staff</option>
       @if(auth()->user()->isOwner())<option value="5">Grade 5 - Admin (semua toko)</option>@endif
     </select>
-    <p class="text-xs text-gray-500">Kasir dan Staff terdaftar di toko {{ $curStore?->code }} dan hanya bisa login dengan kode toko itu.@if(auth()->user()->isOwner()) Admin (Grade 5) bisa mengakses semua toko.@endif</p>
+    <p class="text-xs text-gray-500">Kasir dan Staff hanya bisa login di toko {{ $curStore?->code }}.@if(auth()->user()->isOwner()) Admin bisa semua toko.@endif</p>
     <button class="bg-slate-800 text-white rounded-lg px-4 py-2 w-full">Tambah</button>
   </form>
 </div>

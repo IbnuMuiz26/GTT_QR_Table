@@ -2,7 +2,7 @@
 @section('title', 'Toko')
 @section('content')
 <h1 class="text-xl font-bold mb-1">Toko</h1>
-<p class="text-sm text-gray-500 mb-3">Tiap toko punya menu, meja/QR, karyawan, pesanan, shift, dan pengaturan sendiri. Pilih "Kelola" untuk berpindah toko.</p>
+<p class="text-sm text-gray-500 mb-3">Pilih "Kelola" untuk berpindah toko.</p>
 
 <div class="bg-white rounded-xl shadow p-4 mb-6 max-w-lg">
   <h2 class="font-semibold mb-2">Tambah Toko Baru</h2>
@@ -13,7 +13,7 @@
     <input name="name" value="{{ old('name') }}" maxlength="100" required placeholder="Nama toko" class="border rounded-lg w-full p-2">
     <input name="address" value="{{ old('address') }}" maxlength="200" placeholder="Alamat (opsional)" class="border rounded-lg w-full p-2">
     <input name="phone" value="{{ old('phone') }}" maxlength="50" placeholder="Kontak (opsional)" class="border rounded-lg w-full p-2">
-    <p class="text-xs text-gray-500">Kode toko dipakai sebagai awalan kode pesanan dan wajib diisi saat login di perangkat toko itu.</p>
+    <p class="text-xs text-gray-500">Awalan kode pesanan dan kode login toko.</p>
     <button class="bg-slate-800 text-white rounded-lg px-4 py-2 w-full">Buat Toko</button>
   </form>
 </div>
