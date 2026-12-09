@@ -14,7 +14,6 @@ class WaController extends Controller
             'hasToken'  => (bool) Setting::get('wa_token'),
             'onOrder'   => Setting::get('wa_on_order', '1') === '1',
             'onPaid'    => Setting::get('wa_on_paid', '1') === '1',
-            'publicUrl' => Setting::get('wa_public_url', ''),
             'tplOrder'  => Setting::get('wa_tpl_order', WhatsApp::TPL_ORDER),
             'tplCash'   => Setting::get('wa_tpl_cash', WhatsApp::TPL_CASH . WhatsApp::TPL_CASH_QRIS),
             'tplPaid'   => Setting::get('wa_tpl_paid', WhatsApp::TPL_PAID),
@@ -27,7 +26,6 @@ class WaController extends Controller
     {
         $d = $r->validate([
             'wa_token'      => 'nullable|string|max:200',
-            'wa_public_url' => 'nullable|url|max:200',
             'wa_tpl_order'  => 'nullable|string|max:1000',
             'wa_tpl_paid'   => 'nullable|string|max:1000',
             'wa_tpl_cash'   => 'nullable|string|max:1000',
@@ -36,7 +34,6 @@ class WaController extends Controller
         Setting::set('wa_enabled', $r->boolean('wa_enabled') ? '1' : '0');
         Setting::set('wa_on_order', $r->boolean('wa_on_order') ? '1' : '0');
         Setting::set('wa_on_paid', $r->boolean('wa_on_paid') ? '1' : '0');
-        Setting::set('wa_public_url', rtrim((string) ($d['wa_public_url'] ?? ''), '/'));
         Setting::set('wa_tpl_order', $d['wa_tpl_order'] ?? '');
         Setting::set('wa_tpl_cash', $d['wa_tpl_cash'] ?? '');
         Setting::set('wa_tpl_paid', $d['wa_tpl_paid'] ?? '');
