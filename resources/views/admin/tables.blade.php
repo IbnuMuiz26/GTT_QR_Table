@@ -11,16 +11,21 @@
 <div x-data="{ tab: new URLSearchParams(location.search).get('tab') === 'qr' ? 'qr' : 'meja' }">
   <h1 class="text-xl font-bold mb-2">Meja &amp; QR</h1>
   @if($info = session('meja_nonaktif'))
-  <div x-data="{ show: true }" x-show="show" role="alert" class="mb-3 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-    <p class="flex-1 min-w-0">Meja <b>{{ $info['name'] }}</b> sudah punya pesanan. Nonaktifkan saja? Pesanan lama tetap ada di laporan walau meja dihapus.</p>
-    <form method="POST" action="{{ route('admin.tables.destroy', $info['id']) }}" class="shrink-0">@csrf @method('DELETE')
-      <input type="hidden" name="force" value="1">
-      <button class="rounded-md bg-red-600 px-3 py-1.5 font-semibold text-white">Hapus</button>
-    </form>
-    <form method="POST" action="{{ route('admin.tables.deactivate', $info['id']) }}" class="shrink-0">@csrf
-      <button class="rounded-md bg-amber-600 px-3 py-1.5 font-semibold text-white">Ya</button>
-    </form>
-    <button type="button" @click="show=false" aria-label="Tutup" class="shrink-0 px-1 text-xl leading-none text-amber-700">&times;</button>
+  <div x-data="{ show: true }" x-show="show" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @keydown.escape.window="show=false">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" role="dialog" aria-modal="true" @click.outside="show=false">
+      <button type="button" @click="show=false" aria-label="Tutup" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
+      <h2 class="font-bold text-lg mb-1">Meja sudah punya pesanan</h2>
+      <p class="text-sm text-gray-600 mb-4">Meja <b>{{ $info['name'] }}</b> pernah dipakai pesanan. Nonaktifkan saja? Kalau dihapus, pesanan lama tetap ada di laporan.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <form method="POST" action="{{ route('admin.tables.destroy', $info['id']) }}">@csrf @method('DELETE')
+          <input type="hidden" name="force" value="1">
+          <button class="w-full border border-red-300 text-red-600 rounded-lg py-2.5 font-semibold">Hapus</button>
+        </form>
+        <form method="POST" action="{{ route('admin.tables.deactivate', $info['id']) }}">@csrf
+          <button class="w-full bg-slate-800 text-white rounded-lg py-2.5 font-semibold">Ya, nonaktifkan</button>
+        </form>
+      </div>
+    </div>
   </div>
   @endif
   <div class="flex gap-2 mb-3">
