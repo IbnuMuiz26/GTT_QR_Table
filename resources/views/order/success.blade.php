@@ -1,7 +1,10 @@
 @extends('layouts.app')
 @section('title', 'Pesanan diterima')
 @section('content')
-<div class="max-w-md mx-auto bg-white rounded-xl shadow p-6 text-center space-y-2">
+@include('partials.order_style')
+<div class="max-w-md mx-auto">
+@include('partials.order_steps', ['step' => $order->payment_status === 'paid' ? 4 : 3])
+<div class="o-card p-6 text-center space-y-2">
   @php $isPaid = $order->payment_status === 'paid'; $isOpen = $order->status !== 'void' && !$isPaid; @endphp
   <div class="text-4xl">{{ $isPaid ? '✅' : '📋' }}</div><h1 class="text-xl font-bold">{{ $isPaid ? 'Pesanan diterima!' : 'Pesanan dicatat' }}</h1>
   <p class="text-gray-500">{{ $order->table->name }}</p>
@@ -40,6 +43,7 @@
   @endif
   <p class="text-xs text-gray-400">Simpan kode ini.</p>
   @endif
+</div>
 </div>
 @if($order->status !== 'void' && $order->status !== 'done')
 <script>

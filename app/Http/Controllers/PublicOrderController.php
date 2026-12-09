@@ -71,6 +71,11 @@ class PublicOrderController extends Controller {
     public function menu($token) {
         $table = $this->table($token);
         $menus = Menu::where('is_available', true)->with('addonGroups.options')->orderBy('category')->orderBy('name')->get();
+        // Kategori mengikuti section yang diatur staff (urutan sama; tanpa section di paling akhir).
+        $sections = \App\Support\Katalog::sections();
+        $menus = $menus->each(fn ($m) => $m->category = \App\Support\Katalog::sectionOf($m, $sections))
+            ->sortBy(fn ($m) => ($i = array_search($m->category, $sections, true)) === false ? count($sections) : $i)
+            ->values();
         return view('order.menu', compact('table', 'menus'));
     }
 

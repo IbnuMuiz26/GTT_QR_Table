@@ -2,11 +2,18 @@
 @section('title', 'Bayar - '.$order->code)
 @section('content')
 @php $hasQr = $order->payment_qr_url && $remaining > 0; @endphp
-<div class="max-w-sm mx-auto bg-white rounded-xl shadow p-6 text-center space-y-3">
+@include('partials.order_style')
+<div class="max-w-sm mx-auto">
+@include('partials.order_steps', ['step' => 3])
+<div class="o-card p-6 text-center space-y-3">
   <h1 class="text-lg font-bold">Scan untuk bayar</h1>
   <p class="text-sm text-gray-500">{{ $order->code }} · Rp {{ number_format($order->total,0,',','.') }}</p>
   <div id="qr-box" class="{{ $hasQr ? '' : 'hidden' }}">
-    <img src="{{ $order->payment_qr_url }}" class="mx-auto w-56 h-56">
+    @include('partials.qris_logo')
+    <div class="mt-3 inline-block rounded-2xl border-4 p-2 bg-white" style="border-color:var(--brand-primary)">
+      <img src="{{ $order->payment_qr_url }}" alt="Kode QR pembayaran" class="w-56 h-56">
+    </div>
+    <p class="text-2xl font-extrabold mt-2">Rp {{ number_format($order->total,0,',','.') }}</p>
     <p class="text-sm mt-2">Berlaku <b id="timer" class="font-mono">--:--</b></p>
   </div>
   <div id="expired-box" class="{{ $hasQr ? 'hidden' : '' }} space-y-2">
@@ -26,6 +33,7 @@
     @csrf
     <button class="text-sm text-red-600 underline py-2">Batalkan pesanan</button>
   </form>
+</div>
 </div>
 <script>
 let left = {{ (int) $remaining }};

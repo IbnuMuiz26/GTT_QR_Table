@@ -1,9 +1,11 @@
 @extends('layouts.app')
 @section('title', 'Ringkasan Pesanan')
 @section('content')
+@include('partials.order_style')
 <div class="max-w-md mx-auto pb-28" x-data='{ method: @json(old("payment_method", "qris")), busy: false, sheet: false }'>
   <a href="{{ route('order.menu', $table->token) }}" class="text-sm text-gray-500">&larr; Ubah pesanan</a>
-  <h1 class="text-xl font-bold mt-1">Ringkasan Pesanan</h1>
+  <div class="mt-2">@include('partials.order_steps', ['step' => 2])</div>
+  <h1 class="text-2xl font-extrabold">Ringkasan Pesanan</h1>
   <p class="text-sm text-gray-500 mb-3">{{ $table->name }}</p>
 
   <form method="POST" action="{{ route('order.store', $table->token) }}" @submit="busy = true">
@@ -17,14 +19,14 @@
     @endforeach
     <input type="hidden" name="submit_token" value="{{ $submitToken }}">
 
-    <div class="bg-white rounded-xl shadow p-4 mb-3">
+    <div class="o-card p-4 mb-3">
       @foreach($rows as $r)
         <div class="text-sm py-1">@include('partials.item_lines', ['name' => $r['name'], 'price' => $r['price'], 'qty' => $r['qty'], 'addons' => $r['addons'] ?? null])</div>
       @endforeach
       <div class="flex justify-between font-bold border-t mt-2 pt-2"><span>Total</span><span>Rp {{ number_format($total, 0, ',', '.') }}</span></div>
     </div>
 
-    <div class="bg-white rounded-xl shadow p-4 mb-3 space-y-2">
+    <div class="o-card p-4 mb-3 space-y-2">
       <input name="customer_name" value="{{ old('customer_name') }}" autocomplete="name" placeholder="Nama" required maxlength="60" class="w-full border rounded-lg p-3 text-base">
       @if(\App\Models\Setting::get('wa_enabled', '0') === '1')
       <input name="customer_phone" value="{{ old('customer_phone') }}" type="tel" inputmode="tel" autocomplete="tel" required maxlength="18"
@@ -35,7 +37,7 @@
       <input name="note" value="{{ old('note') }}" placeholder="Catatan (opsional)" maxlength="300" class="w-full border rounded-lg p-3 text-base">
     </div>
 
-    <div class="bg-white rounded-xl shadow p-4 mb-3 space-y-2">
+    <div class="o-card p-4 mb-3 space-y-2">
       <div class="flex items-center justify-between">
         <p class="font-semibold">Metode Pembayaran</p>
         <button type="button" @click="sheet = true" class="text-sm font-semibold" style="color:var(--brand-primary)">Lihat Semua &gt;</button>
