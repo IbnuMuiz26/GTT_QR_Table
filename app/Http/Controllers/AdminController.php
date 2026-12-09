@@ -21,11 +21,12 @@ class AdminController extends Controller {
         if ($r->boolean('regen')) $table->update(['token' => Str::random(24)]);
         return back()->with('ok', 'Meja diupdate');
     }
-    public function tableDestroy(DiningTable $table) {
-        try { $table->delete(); } catch (\Throwable $e) {
-            // Meja punya pesanan: tawarkan menonaktifkan lewat notifikasi (tombol Proses dan x).
+    public function tableDestroy(Request $r, DiningTable $table) {
+        // Meja berpesanan: minta konfirmasi lewat notifikasi (Hapus, Ya nonaktifkan, x). Pesanan lama tetap ada.
+        if (!$r->boolean('force') && $table->orders()->exists()) {
             return back()->with('meja_nonaktif', ['id' => $table->id, 'name' => $table->name]);
         }
+        $table->delete();
         return back()->with('ok', 'Meja dihapus');
     }
     public function tableDeactivate(DiningTable $table) {

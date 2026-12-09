@@ -12,9 +12,13 @@
   <h1 class="text-xl font-bold mb-2">Meja &amp; QR</h1>
   @if($info = session('meja_nonaktif'))
   <div x-data="{ show: true }" x-show="show" role="alert" class="mb-3 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-    <p class="flex-1 min-w-0">Meja <b>{{ $info['name'] }}</b> sudah punya pesanan, nonaktifkan saja.</p>
+    <p class="flex-1 min-w-0">Meja <b>{{ $info['name'] }}</b> sudah punya pesanan. Nonaktifkan saja? Pesanan lama tetap ada di laporan walau meja dihapus.</p>
+    <form method="POST" action="{{ route('admin.tables.destroy', $info['id']) }}" class="shrink-0">@csrf @method('DELETE')
+      <input type="hidden" name="force" value="1">
+      <button class="rounded-md bg-red-600 px-3 py-1.5 font-semibold text-white">Hapus</button>
+    </form>
     <form method="POST" action="{{ route('admin.tables.deactivate', $info['id']) }}" class="shrink-0">@csrf
-      <button class="rounded-md bg-amber-600 px-3 py-1.5 font-semibold text-white">Proses</button>
+      <button class="rounded-md bg-amber-600 px-3 py-1.5 font-semibold text-white">Ya</button>
     </form>
     <button type="button" @click="show=false" aria-label="Tutup" class="shrink-0 px-1 text-xl leading-none text-amber-700">&times;</button>
   </div>

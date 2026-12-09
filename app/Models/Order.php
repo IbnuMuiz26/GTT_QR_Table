@@ -23,7 +23,11 @@ class Order extends Model {
             ->where(fn ($w) => $w->where('payment_method', '!=', 'cash')->orWhereNull('payment_method')->orWhere('created_at', '>=', now()->subMinutes(15)));
     }
     public function items() { return $this->hasMany(OrderItem::class); }
-    public function table() { return $this->belongsTo(DiningTable::class, 'dining_table_id'); }
+    /** Meja pesanan; jika mejanya sudah dihapus, tampilkan nama meja yang tersimpan di pesanan. */
+    public function table() {
+        return $this->belongsTo(DiningTable::class, 'dining_table_id')
+            ->withDefault(fn ($t, $o) => $t->forceFill(['name' => $o->table_name ?: '(meja dihapus)']));
+    }
     public function shift() { return $this->belongsTo(Shift::class); }
     public function voider() { return $this->belongsTo(User::class, 'voided_by'); }
     public function voidAuthorizer() { return $this->belongsTo(User::class, 'void_authorized_by'); }
