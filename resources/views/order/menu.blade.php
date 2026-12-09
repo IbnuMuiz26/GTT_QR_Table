@@ -50,6 +50,7 @@
     justify-content:center;
 }
 </style>
+@include('partials.order_style')
 
 @php
 $menuJson = $menus->map(function ($m) {
@@ -59,8 +60,8 @@ $menuJson = $menus->map(function ($m) {
         'price' => $m->price,
         'promoPrice' => $m->promo_price,
         'category' => $m->category,
-        'image' => $m->image_url,
-        'image2' => $m->image_url_2,
+        'image' => $m->image_url ?: (is_file(public_path('img/katalog/' . $m->id . '.webp')) ? '/img/katalog/' . $m->id . '.webp' : null),
+        'photos' => array_values(array_filter([$m->image_url_2, $m->image_url_3])),
         'description' => $m->description,
         'groups' => $m->addonGroups->map(function ($g) {
             return [
@@ -79,13 +80,14 @@ $menuJson = $menus->map(function ($m) {
             ];
         })->values()->all(),
     ];
-})->values()->toJson();
+})->values()->toJson(JSON_HEX_APOS | JSON_HEX_TAG);
 @endphp
 
 <div x-data='cart({!! $menuJson !!})' class="max-w-md mx-auto pb-36">
-  <div class="pt-1 mb-4">
-    <h1 class="text-xl font-bold">Pesan Makanan</h1>
-    <p class="text-sm text-gray-500 mt-1">{{ $table->name }}</p>
+  @include('partials.order_steps', ['step' => 1])
+  <div class="o-hero mb-3">
+    <p class="text-xs font-semibold uppercase tracking-wide">{{ $table->name }}</p>
+    <h1 class="text-2xl font-extrabold leading-tight mt-1">Mau pesan apa hari ini?</h1>
   </div>
 
   <div class="relative mb-4">
@@ -94,37 +96,31 @@ $menuJson = $menus->map(function ($m) {
   </div>
   <p x-show="q.trim() && !visible.length" x-cloak class="text-center text-sm text-gray-500 py-8">Menu tidak ditemukan.</p>
 
-  <template x-for="cat in categories" :key="cat">
-    <div class="mb-5">
-      <h2 class="font-semibold text-base mb-2 px-1" x-text="cat"></h2>
-      <div class="space-y-2">
+  <div class="o-chips" x-show="categories.length > 1">
+    <template x-for="(cat, i) in categories" :key="cat">
+      <button type="button" x-text="cat" @click="document.getElementById('kat-' + i).scrollIntoView({behavior:'smooth'})"></button>
+    </template>
+  </div>
+
+  <template x-for="(cat, i) in categories" :key="cat">
+    <div class="o-kat mb-5" :id="'kat-' + i">
+      <h2 class="font-extrabold text-lg mb-2 px-1" x-text="cat"></h2>
+      <div class="grid grid-cols-2 gap-3">
         <template x-for="m in visible.filter(x=>x.category===cat)" :key="m.id">
-          <div class="bg-white rounded-xl shadow-sm overflow-hidden flex cursor-pointer active:bg-gray-50"
-               @click="openDetail(m)">
-            <img :src="m.image || 'https://placehold.co/120x120?text=No+Image'"
-                 class="w-28 h-28 object-cover shrink-0 bg-gray-100"
-                 :alt="m.name">
-            <div class="flex-1 p-3 min-w-0 flex flex-col justify-between">
-              <div>
-                <div class="font-semibold text-[15px] leading-tight" x-text="m.name"></div>
-                <div x-show="m.description" class="text-xs text-gray-500 mt-1 line-clamp-2" x-text="m.description"></div>
-              </div>
-              <div class="flex items-end justify-between gap-2 mt-2">
-                <div>
-                  <template x-if="m.promoPrice && m.promoPrice < m.price">
-                    <div>
-                      <div class="text-[11px] text-gray-400 line-through" x-text="rp(m.price)"></div>
-                      <div class="text-base font-bold" style="color:var(--brand-primary)" x-text="rp(m.promoPrice)"></div>
-                    </div>
-                  </template>
-                  <template x-if="!(m.promoPrice && m.promoPrice < m.price)">
-                    <span class="text-base font-bold" style="color:var(--brand-primary)" x-text="rp(m.price)"></span>
-                  </template>
+          <div class="o-card o-prod" @click="openDetail(m)">
+            <div class="relative">
+              <img :src="m.image || '/images/no-image.svg'" :alt="m.name" loading="lazy">
+              <span x-show="m.promoPrice && m.promoPrice < m.price" class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold rounded-full px-2 py-1">PROMO</span>
+            </div>
+            <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+              <div class="font-semibold text-sm leading-tight" x-text="m.name"></div>
+              <div class="flex items-end justify-between gap-1">
+                <div class="min-w-0">
+                  <div x-show="m.promoPrice && m.promoPrice < m.price" class="text-[11px] text-gray-400 line-through" x-text="rp(m.price)"></div>
+                  <div class="text-sm font-bold" style="color:var(--brand-primary)" x-text="rp(effectivePrice(m))"></div>
                 </div>
-                <button type="button"
-                        @click.stop="openAdd(m)"
-                        class="w-9 h-9 text-white rounded-lg flex items-center justify-center text-2xl leading-none shadow-sm"
-                        style="background:var(--brand-primary)">+</button>
+                <button type="button" @click.stop="openAdd(m)" :aria-label="'Tambah ' + m.name"
+                        class="shrink-0 w-9 h-9 text-white rounded-full text-2xl leading-none" style="background:var(--brand-primary)">+</button>
               </div>
             </div>
           </div>
@@ -139,8 +135,11 @@ $menuJson = $menus->map(function ($m) {
       <template x-if="activeMenu">
         <div>
           <div class="relative">
-            <img :src="activeMenu.image || 'https://placehold.co/600x360?text=No+Image'"
-                 class="w-full aspect-square object-cover bg-gray-100" :alt="activeMenu.name">
+            <div class="o-gal">
+              <template x-for="src in [activeMenu.image || '/images/no-image.svg', ...(activeMenu.photos || [])]" :key="src">
+                <img :src="src" :alt="activeMenu.name">
+              </template>
+            </div>
             <button type="button" @click="closeDetail()"
                     class="absolute top-3 left-3 w-10 h-10 rounded-full bg-white/90 text-gray-700 text-2xl shadow flex items-center justify-center">&larr;</button>
           </div>
@@ -366,6 +365,7 @@ function cart(menus) {
       const t = this.q.trim().toLowerCase();
       return t ? this.menus.filter(m => (m.name + ' ' + (m.description || '') + ' ' + m.category).toLowerCase().includes(t)) : this.menus;
     },
+    // Urutan menu dari server sudah mengikuti urutan section.
     get categories() {
       return [...new Set(this.visible.map(m => m.category))];
     },
