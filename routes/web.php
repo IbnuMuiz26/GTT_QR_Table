@@ -74,6 +74,7 @@ Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('adm
     Route::post('/meja', [AdminController::class, 'tableStore'])->name('tables.store');
     Route::put('/meja/{table}', [AdminController::class, 'tableUpdate'])->name('tables.update');
     Route::delete('/meja/{table}', [AdminController::class, 'tableDestroy'])->name('tables.destroy');
+    Route::post('/meja/{table}/nonaktif', [AdminController::class, 'tableDeactivate'])->name('tables.deactivate');
     Route::get('/qr', fn () => redirect()->route('admin.tables', ['tab' => 'qr']))->name('qr');
     Route::get('/qr/print', [AdminController::class, 'qrPrint'])->name('qr.print');
     Route::get('/menu', [AdminController::class, 'menus'])->name('menus');

@@ -22,8 +22,15 @@ class AdminController extends Controller {
         return back()->with('ok', 'Meja diupdate');
     }
     public function tableDestroy(DiningTable $table) {
-        try { $table->delete(); } catch (\Throwable $e) { return back()->withErrors(['name' => 'Meja sudah punya pesanan, nonaktifkan saja.']); }
+        try { $table->delete(); } catch (\Throwable $e) {
+            // Meja punya pesanan: tawarkan menonaktifkan lewat notifikasi (tombol Proses dan x).
+            return back()->with('meja_nonaktif', ['id' => $table->id, 'name' => $table->name]);
+        }
         return back()->with('ok', 'Meja dihapus');
+    }
+    public function tableDeactivate(DiningTable $table) {
+        $table->update(['is_active' => false]);
+        return back()->with('ok', 'Meja ' . $table->name . ' dinonaktifkan');
     }
     public function qrPrint(Request $r) {
         $q = DiningTable::where('is_active', true)->orderBy('name');

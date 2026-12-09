@@ -10,6 +10,15 @@
 @section('content')
 <div x-data="{ tab: new URLSearchParams(location.search).get('tab') === 'qr' ? 'qr' : 'meja' }">
   <h1 class="text-xl font-bold mb-2">Meja &amp; QR</h1>
+  @if($info = session('meja_nonaktif'))
+  <div x-data="{ show: true }" x-show="show" role="alert" class="mb-3 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+    <p class="flex-1 min-w-0">Meja <b>{{ $info['name'] }}</b> sudah punya pesanan, nonaktifkan saja.</p>
+    <form method="POST" action="{{ route('admin.tables.deactivate', $info['id']) }}" class="shrink-0">@csrf
+      <button class="rounded-md bg-amber-600 px-3 py-1.5 font-semibold text-white">Proses</button>
+    </form>
+    <button type="button" @click="show=false" aria-label="Tutup" class="shrink-0 px-1 text-xl leading-none text-amber-700">&times;</button>
+  </div>
+  @endif
   <div class="flex gap-2 mb-3">
     <button type="button" @click="tab='meja'" :class="tab === 'meja' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-gray-700 border-slate-300'" class="border-2 rounded-lg px-3 py-1.5 text-sm font-semibold">Meja <span class="opacity-80">{{ $tables->count() }}</span></button>
     <button type="button" @click="tab='qr'" :class="tab === 'qr' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-gray-700 border-slate-300'" class="border-2 rounded-lg px-3 py-1.5 text-sm font-semibold">Cetak QR</button>
