@@ -21,8 +21,12 @@ class KatalogController extends Controller
             ->sortBy(fn ($m) => [$m->category, in_array($m->id, $andalan) ? 0 : 1, $m->name])->values();
         // Foto PNG transparan yang diunggah lewat halaman Menu (disimpan sebagai image/png) juga tampil cutout.
         $png = MenuImage::whereIn('menu_id', $menus->pluck('id'))->where('slot', 1)->where('mime', 'image/png')->pluck('menu_id')->flip();
+        // Cutout otomatis (latar dihapus) dari foto utama: menu_id => waktu dibuat (untuk cache). Menu customer tidak memakainya.
+        $cutouts = MenuImage::whereIn('menu_id', $menus->pluck('id'))->where('slot', MenuImage::CUTOUT)->pluck('updated_at', 'menu_id')
+            ->map(fn ($t) => $t instanceof \DateTimeInterface ? $t->getTimestamp() : (int) strtotime((string) $t));
         return [
             'png' => $png,
+            'cutouts' => $cutouts,
             'store' => $store,
             'judul' => Setting::raw('katalog_judul', 'Gerobak Titik Temu') ?: ($store->name ?? 'Menu'),
             'tagline' => Setting::raw('katalog_tagline', 'Coffee shop'),
