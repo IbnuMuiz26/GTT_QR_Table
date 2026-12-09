@@ -98,9 +98,9 @@ $menuJson = $menus->map(function ($m) {
     @if($hashtag)<span class="inline-block mt-2 -rotate-2 rounded-full px-3 py-1 text-xs font-bold text-white" style="background:#c9611f">{{ $hashtag }}</span>@endif
   </div>
 
-  <div class="relative mb-4">
-    <input type="search" x-model.debounce.150ms="q" placeholder="Cari menu..." class="o-input pl-10 text-sm">
-    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+  <div class="o-search">
+    <input type="search" x-model.debounce.150ms="q" placeholder="Cari menu..." class="o-input text-sm">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
   </div>
   <p x-show="q.trim() && !visible.length" x-cloak class="text-center text-sm text-gray-500 py-8">Menu tidak ditemukan.</p>
 

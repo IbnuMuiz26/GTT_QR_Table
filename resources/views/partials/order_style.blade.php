@@ -21,5 +21,8 @@ body{background:#fff7ed !important}
 .o-step{width:34px;height:34px;border-radius:999px;border:2px solid var(--brand-primary);font-size:18px;line-height:1;font-weight:700;background:#fff;color:var(--brand-primary)}
 .o-step.plus{background:var(--brand-primary);color:#fff}
 .o-input{width:100%;border:1px solid #fed7aa;border-radius:14px;padding:12px 14px;background:#fff}
+.o-search{position:relative;margin-bottom:16px}
+.o-search .o-input{display:block;padding-left:42px}
+.o-search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9ca3af;pointer-events:none}
 .o-pick{border:2px solid var(--brand-primary);background:#fff7ed;border-radius:16px}
 </style>
