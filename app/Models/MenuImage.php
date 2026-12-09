@@ -15,11 +15,11 @@ class MenuImage extends Model {
     public static ?string $cutoutHasil = null;
 
     /** Simpan (ganti) gambar slot 1-3 dan kembalikan URL-nya. Gambar dikecilkan max 800px. PNG/WebP transparan tetap PNG (untuk tampilan cutout). */
-    public static function put(Menu $menu, int $slot, UploadedFile $file): string {
+    public static function put(Menu $menu, int $slot, UploadedFile $file, bool $cutout = true): string {
         [$raw, $mime] = static::encode(file_get_contents($file->getRealPath()), $file->getMimeType() ?: 'image/jpeg');
         static::updateOrCreate(['menu_id' => $menu->id, 'slot' => $slot], ['mime' => $mime, 'data' => base64_encode($raw)]);
         // Foto utama berganti: cutout-nya dibuat ulang (atau dihapus bila tidak bisa), jangan sampai cutout foto lama tersisa.
-        if ($slot === 1) static::$cutoutHasil = static::perbaruiCutout($menu, $raw, $mime);
+        if ($slot === 1) static::$cutoutHasil = $cutout ? static::perbaruiCutout($menu, $raw, $mime) : static::hapusCutout($menu);
         return '/menu-img/' . $menu->id . '/' . $slot . '?v=' . time();
     }
 
@@ -43,13 +43,26 @@ class MenuImage extends Model {
         }
     }
 
+    private static function hapusCutout(Menu $menu): ?string {
+        static::where('menu_id', $menu->id)->where('slot', self::CUTOUT)->delete();
+        return null;
+    }
+
+    /** Centang diubah tanpa ganti foto: buat cutout dari foto utama yang ada (bila belum ada) atau hapus. */
+    public static function aturCutout(Menu $menu, bool $on): void {
+        if (!$on) { static::hapusCutout($menu); return; }
+        if (static::where('menu_id', $menu->id)->where('slot', self::CUTOUT)->exists()) return;
+        if (!$img = static::where('menu_id', $menu->id)->where('slot', 1)->first()) return;
+        static::$cutoutHasil = static::perbaruiCutout($menu, base64_decode($img->data), $img->mime);
+    }
+
     /** Kalimat tambahan untuk pesan sukses simpan menu; kosong bila foto utama tidak diganti. Membaca sekali lalu mengosongkan. */
     public static function pesanCutout(): string {
         $h = static::$cutoutHasil;
         static::$cutoutHasil = null;
         return match ($h) {
-            'ok' => ' Latar foto dihapus otomatis untuk halaman menu.',
-            'gagal' => ' Latar foto tidak cukup polos untuk dihapus otomatis, halaman menu memakai foto asli. Foto di atas kertas atau kain polos yang warnanya beda dari makanan hasilnya paling bagus.',
+            'ok' => ' Latar foto dihapus.',
+            'gagal' => ' Latar foto tidak bisa dihapus, memakai foto asli.',
             default => '',
         };
     }

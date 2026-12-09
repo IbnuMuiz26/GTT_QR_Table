@@ -254,6 +254,11 @@
                  accept="image/jpeg,image/png,image/webp"
                  @change="check($event)"
                  class="w-full text-sm">
+          <label class="flex items-center gap-2 mt-2 text-sm text-gray-700">
+            <input type="hidden" name="hapus_latar_form" value="1">
+            <input type="checkbox" name="hapus_latar" value="1" checked class="rounded">
+            Hapus latar di Beranda
+          </label>
         <div data-image-valid-indicator
              class="hidden mt-1 text-xs text-green-600 font-medium items-center gap-1">
           <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-500 text-white">✓</span>
@@ -421,6 +426,11 @@
                    accept="image/jpeg,image/png,image/webp"
                    @change="checkImage($event)"
                    class="mt-2 text-[11px] w-24">
+          <label class="flex items-center gap-2 mt-2 text-[11px] text-gray-700">
+            <input type="hidden" name="hapus_latar_form" value="1">
+            <input type="checkbox" name="hapus_latar" value="1" @checked($m->hapus_latar !== false) class="rounded">
+            Hapus latar di Beranda
+          </label>
         <div data-image-valid-indicator
              class="hidden mt-1 text-xs text-green-600 font-medium items-center gap-1">
           <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-500 text-white">✓</span>

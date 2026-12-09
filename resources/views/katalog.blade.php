@@ -116,8 +116,9 @@ dialog.det::backdrop{background:rgba(30,12,0,.6)}
   $file = file_exists(public_path('img/katalog/' . $m->id . '.webp'));
   $unggah = $m->image_url && isset($png[$m->id]); // PNG transparan unggahan menggantikan foto bawaan
   $potong = $m->image_url && isset($cutouts[$m->id]); // cutout otomatis dari foto utama (menu customer tetap foto asli)
-  $cut = $file || $unggah || $potong;
-  $src = $potong ? '/menu-img/' . $m->id . '/' . \App\Models\MenuImage::CUTOUT . '?v=' . $cutouts[$m->id]
+  $off = $m->hapus_latar === false; // dimatikan lewat centang "Hapus latar di Beranda"
+  $cut = !$off && ($file || $unggah || $potong);
+  $src = $off ? ($m->image_url ?: '/images/no-image.svg') : $potong ? '/menu-img/' . $m->id . '/' . \App\Models\MenuImage::CUTOUT . '?v=' . $cutouts[$m->id]
       : ($file && !$unggah ? '/img/katalog/' . $m->id . '.webp' : ($m->image_url ?: '/images/no-image.svg'));
 @endphp
 @php

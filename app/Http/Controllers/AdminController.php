@@ -68,11 +68,12 @@ class AdminController extends Controller {
     public function menuStore(Request $r) {
         MenuImage::$cutoutHasil = null;
         $d = $this->menuData($r);
-        $menu = Menu::create($d);
+        $cut = $r->has('hapus_latar_form') ? $r->boolean('hapus_latar') : true;
+        $menu = Menu::create($d + ['hapus_latar' => $cut]);
 
         foreach (self::FOTO as $slot => [$field, $column]) {
             if ($r->hasFile($field)) {
-                $menu->update([$column => MenuImage::put($menu, $slot, $r->file($field))]);
+                $menu->update([$column => MenuImage::put($menu, $slot, $r->file($field), $cut)]);
             }
         }
 
@@ -83,15 +84,22 @@ class AdminController extends Controller {
         MenuImage::$cutoutHasil = null;
         $d = $this->menuData($r);
 
+        // Centang "Hapus latar di Beranda": hanya dibaca bila formnya mengirim penanda (form lama di cache tidak mengubah apa pun).
+        $cutBaru = $r->has('hapus_latar_form') ? $r->boolean('hapus_latar') : ($menu->hapus_latar !== false);
+        if ($r->has('hapus_latar_form')) $d['hapus_latar'] = $cutBaru;
+
         // Upload hanya jika file baru dipilih; jika kosong, gambar lama tetap.
         foreach (self::FOTO as $slot => [$field, $column]) {
             if ($r->hasFile($field)) {
-                $d[$column] = MenuImage::put($menu, $slot, $r->file($field));
+                $d[$column] = MenuImage::put($menu, $slot, $r->file($field), $cutBaru);
+                if ($slot === 1) $fotoUtamaBaru = true;
             } elseif ($slot > 1 && $r->boolean('remove_' . $field)) {
                 MenuImage::where('menu_id', $menu->id)->where('slot', $slot)->delete();
                 $d[$column] = null;
             }
         }
+
+        if ($r->has('hapus_latar_form') && empty($fotoUtamaBaru)) MenuImage::aturCutout($menu, $cutBaru);
 
         $r->validate([
             'addon_groups' => 'nullable|array',
@@ -174,7 +182,7 @@ class AdminController extends Controller {
             }
         });
 
-        return back()->with('ok', 'Menu dan tambahan berhasil disimpan.' . MenuImage::pesanCutout());
+        return back()->with('ok', 'Menu disimpan.' . MenuImage::pesanCutout());
     }
     public function menuSection(Request $r, Menu $menu) {
         $d = $r->validate(['section' => ['required', \Illuminate\Validation\Rule::in(Katalog::sections())]]);
