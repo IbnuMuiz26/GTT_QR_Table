@@ -27,14 +27,14 @@
     </div>
 
     <div class="o-card p-4 mb-3 space-y-2">
-      <input name="customer_name" value="{{ old('customer_name') }}" autocomplete="name" placeholder="Nama" required maxlength="60" class="w-full border rounded-lg p-3 text-base">
+      <input name="customer_name" value="{{ old('customer_name') }}" autocomplete="name" placeholder="Nama" required maxlength="60" class="o-input text-base">
       @if(\App\Models\Setting::get('wa_enabled', '0') === '1')
       <input name="customer_phone" value="{{ old('customer_phone') }}" type="tel" inputmode="tel" autocomplete="tel" required maxlength="18"
              pattern="^(\+?62|0)?8[0-9]{8,13}$" title="Contoh: 081234567890"
-             placeholder="No. WhatsApp, contoh 081234567890" class="w-full border rounded-lg p-3 text-base">
+             placeholder="No. WhatsApp, contoh 081234567890" class="o-input text-base">
       <p class="text-xs text-gray-500 -mt-1">Link pembayaran &amp; struk dikirim ke WhatsApp ini.</p>
       @endif
-      <input name="note" value="{{ old('note') }}" placeholder="Catatan (opsional)" maxlength="300" class="w-full border rounded-lg p-3 text-base">
+      <input name="note" value="{{ old('note') }}" placeholder="Catatan (opsional)" maxlength="300" class="o-input text-base">
     </div>
 
     <div class="o-card p-4 mb-3 space-y-2">
@@ -42,7 +42,7 @@
         <p class="font-semibold">Metode Pembayaran</p>
         <button type="button" @click="sheet = true" class="text-sm font-semibold" style="color:var(--brand-primary)">Lihat Semua &gt;</button>
       </div>
-      <button type="button" @click="sheet = true" class="w-full text-left flex items-start gap-3 p-3 rounded-xl border-2 border-green-600 bg-green-50">
+      <button type="button" @click="sheet = true" class="w-full text-left flex items-start gap-3 p-3 o-pick">
         <span>
           <b x-text="method === 'qris' ? 'QRIS' : 'Bayar di kasir'"></b>
           <span class="block text-sm text-gray-500" x-text="method === 'qris' ? 'Bayar sekarang. Pesanan langsung diproses setelah lunas.' : 'Pesanan mulai dibuat setelah kamu membayar di kasir.'"></span>
@@ -57,11 +57,11 @@
           <h3 class="font-bold">Pilih Metode Pembayaran</h3>
           <button type="button" @click="sheet = false" class="text-3xl leading-none text-gray-400" aria-label="Tutup">&times;</button>
         </div>
-        <label class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'qris' ? 'border-green-600 bg-green-50' : 'border-slate-200'">
+        <label class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'qris' ? 'o-pick' : 'border-slate-200'">
           <input type="radio" name="payment_method" value="qris" x-model="method" @change="sheet = false" class="mt-1">
           <span><b>QRIS</b><span class="block text-sm text-gray-500">Bayar sekarang. Pesanan langsung diproses setelah lunas.</span></span>
         </label>
-        <label class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'cash' ? 'border-green-600 bg-green-50' : 'border-slate-200'">
+        <label class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer" :class="method === 'cash' ? 'o-pick' : 'border-slate-200'">
           <input type="radio" name="payment_method" value="cash" x-model="method" @change="sheet = false" class="mt-1">
           <span><b>Bayar di kasir</b><span class="block text-sm text-gray-500">Pesanan mulai dibuat setelah kamu membayar di kasir. Maksimal 1 pesanan belum dibayar.</span></span>
         </label>
@@ -70,7 +70,7 @@
 
     <div class="fixed bottom-0 left-0 right-0 bg-white border-t p-3 z-40">
       <div class="max-w-md mx-auto">
-        <button :disabled="busy" class="w-full disabled:bg-gray-400 text-white rounded-xl p-3.5 font-semibold" style="background:var(--brand-primary)">
+        <button :disabled="busy" class="o-btn">
           <span x-text="busy ? 'Memproses...' : 'Bayar'"></span>
         </button>
       </div>
