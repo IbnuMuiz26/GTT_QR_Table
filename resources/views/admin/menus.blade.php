@@ -699,6 +699,7 @@
 </div>
 
 @include('partials.menu_toolbar_js')
+@include('partials.hapus_latar')
 
 
 <script>
