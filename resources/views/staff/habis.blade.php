@@ -1,13 +1,13 @@
 @extends('layouts.app')
-@section('title', 'Stok Habis')
+@section('title', 'Menu Habis')
 @section('content')
 @php $grade = (int) auth()->user()->grade; @endphp
 <div x-data="{ q: '' }">
   <div class="flex items-center justify-between gap-2 mb-1">
-    <h1 class="text-xl font-bold">Stok Habis</h1>
+    <h1 class="text-xl font-bold">Menu Habis</h1>
     <a href="{{ route('staff.orders') }}" class="text-sm text-gray-500 underline">Kembali ke pesanan</a>
   </div>
-  <p class="text-sm text-gray-500 mb-3">Tandai menu yang habis. Menu tidak bisa dipesan pelanggan sampai hari ini berakhir, lalu otomatis tersedia lagi. Setiap perubahan tercatat atas nama Anda.</p>
+  <p class="text-sm text-gray-500 mb-3">Tandai menu yang habis hari ini. Menu tetap tampil ke pelanggan dengan label HABIS dan tidak bisa dipesan pelanggan sampai hari ini berakhir, lalu otomatis tersedia lagi. Setiap perubahan tercatat atas nama Anda.</p>
 
   @if(session('ok'))<div class="bg-green-50 text-green-700 text-sm rounded p-2 mb-3">{{ session('ok') }}</div>@endif
 
@@ -16,7 +16,7 @@
   <div class="space-y-2">
     @foreach($menus as $m)
       @php $habis = $m->isSoldOut(); @endphp
-      <form method="POST" action="{{ route('staff.stok.toggle', $m) }}" x-show="!q || {{ \Illuminate\Support\Js::from(mb_strtolower($m->name)) }}.includes(q.toLowerCase())"
+      <form method="POST" action="{{ route('staff.habis.toggle', $m) }}" x-show="!q || {{ \Illuminate\Support\Js::from(mb_strtolower($m->name)) }}.includes(q.toLowerCase())"
             class="flex items-center justify-between gap-3 bg-white rounded-lg shadow px-3 py-2">
         @csrf
         <div class="min-w-0">

@@ -11,7 +11,7 @@ return new class extends Migration {
         if (! Schema::hasColumn('menus', 'sold_out_on')) {
             Schema::table('menus', fn (Blueprint $t) => $t->date('sold_out_on')->nullable());
         }
-        Schema::create('menu_stock_logs', function (Blueprint $t) {
+        Schema::create('menu_habis_logs', function (Blueprint $t) {
             $t->id();
             $t->unsignedBigInteger('store_id')->nullable()->index();
             $t->unsignedBigInteger('menu_id')->nullable();
@@ -26,7 +26,7 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::dropIfExists('menu_stock_logs');
+        Schema::dropIfExists('menu_habis_logs');
         Schema::table('menus', fn (Blueprint $t) => $t->dropColumn('sold_out_on'));
     }
 };

@@ -232,18 +232,18 @@ class StaffController extends Controller {
         $lastClosed = Shift::where('status', 'closed')->latest('closed_at')->first();
         return view('staff.shift', compact('shift', 'unpaidCount', 'lastClosed'));
     }
-    /** Halaman Stok: tandai menu Habis untuk hari ini. Semua perubahan dicatat (siapa, kapan). */
-    public function stok(Request $r) {
+    /** Halaman Menu Habis: tandai menu Habis untuk hari ini. Semua perubahan dicatat (siapa, kapan). */
+    public function habisIndex(Request $r) {
         $menus = \App\Models\Menu::where('is_available', true)->orderBy('category')->orderBy('name')->get();
-        $logs = (int) $r->user()->grade >= 4 ? \App\Models\MenuStockLog::latest('id')->limit(40)->get() : collect();
-        return view('staff.stok', compact('menus', 'logs'));
+        $logs = (int) $r->user()->grade >= 4 ? \App\Models\MenuHabisLog::latest('id')->limit(40)->get() : collect();
+        return view('staff.habis', compact('menus', 'logs'));
     }
 
-    public function stokToggle(Request $r, \App\Models\Menu $menu) {
+    public function habisToggle(Request $r, \App\Models\Menu $menu) {
         // Hanya mengubah status Habis hari ini. Harga, ketersediaan permanen, dan data menu lain tidak tersentuh.
         $habis = !$menu->isSoldOut();
         $menu->forceFill(['sold_out_on' => $habis ? now()->toDateString() : null])->save();
-        \App\Models\MenuStockLog::create([
+        \App\Models\MenuHabisLog::create([
             'menu_id' => $menu->id, 'menu_name' => $menu->name, 'action' => $habis ? 'habis' : 'tersedia',
             'user_id' => $r->user()->id, 'user_name' => $r->user()->name, 'user_nik' => $r->user()->email,
         ]);

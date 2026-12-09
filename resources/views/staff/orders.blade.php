@@ -3,7 +3,7 @@
 @section('content')
 <div class="flex items-center justify-between gap-2 mb-2">
   <h1 class="text-xl font-bold">Pesanan Masuk</h1>
-  <a href="{{ route('staff.stok') }}" class="shrink-0 border-2 border-slate-300 bg-white text-gray-700 rounded-lg px-3 py-1.5 text-sm font-semibold">Stok habis</a>
+  <a href="{{ route('staff.habis') }}" class="shrink-0 border-2 border-slate-300 bg-white text-gray-700 rounded-lg px-3 py-1.5 text-sm font-semibold">Menu habis</a>
 </div>
 <div x-data="orderSearch()">
   <div class="flex gap-2 mb-3">
