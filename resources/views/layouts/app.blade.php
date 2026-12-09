@@ -120,7 +120,7 @@
           <span x-show="hasUnread" x-cloak class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
         </button>
         <div x-show="notifPanelOpen" @click.outside="notifPanelOpen = false" x-cloak
-             class="absolute right-0 mt-2 bg-white text-slate-800 rounded-lg shadow-lg p-3 w-64 max-h-80 overflow-y-auto z-50 space-y-2">
+             class="absolute right-0 mt-2 bg-white text-slate-800 rounded-xl shadow-lg p-3 w-64 max-h-80 overflow-y-auto z-50 space-y-2">
           <div class="flex justify-between items-center mb-1">
             <h3 class="font-bold text-sm">Notifikasi</h3>
             @if($latestNotifs->count() && (int) auth()->user()->grade >= 4)
@@ -155,7 +155,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{!! $icons['gear'] !!}</svg>
         </button>
         <div x-show="settingsOpen" @click.outside="settingsOpen = false" x-cloak
-             class="absolute right-0 mt-2 bg-white text-slate-800 rounded-lg shadow-lg p-2 w-40 z-50 space-y-2">
+             class="absolute right-0 mt-2 bg-white text-slate-800 rounded-xl shadow-lg p-2 w-40 z-50 space-y-2">
           <button type="button" data-install-btn style="display:none" class="w-full bg-slate-800 text-white rounded px-3 py-2 text-sm">Pasang Aplikasi</button>
           <button onclick="location.reload()" class="w-full bg-slate-200 rounded px-3 py-2 text-sm">Refresh</button>
           <form method="POST" action="{{ route('logout') }}">

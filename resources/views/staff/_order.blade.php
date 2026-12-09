@@ -1,4 +1,4 @@
-<div class="bg-white rounded-lg shadow p-4" x-data="{ payOpen:false, voidOpen: {{ old('void_order') == $o->id ? 'true' : 'false' }} }">
+<div class="bg-white rounded-xl shadow p-4" x-data="{ payOpen:false, voidOpen: {{ old('void_order') == $o->id ? 'true' : 'false' }} }">
   <div class="flex justify-between items-start">
     <div class="min-w-0"><div class="font-mono font-bold">{{ $o->code }}</div>
       <div class="text-sm text-gray-500">{{ $o->table->name }} · {{ $o->created_at->format('d/m/Y H:i') }}</div>
