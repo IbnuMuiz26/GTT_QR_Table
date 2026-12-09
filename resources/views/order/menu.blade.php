@@ -87,7 +87,14 @@ $menuJson = $menus->map(function ($m) {
   @include('partials.order_steps', ['step' => 1])
   <div class="o-hero mb-3">
     <p class="text-xs font-semibold uppercase tracking-wide">{{ $table->name }}</p>
-    <h1 class="text-2xl font-extrabold leading-tight mt-1">Mau pesan apa hari ini?</h1>
+    <h1 class="text-3xl font-extrabold leading-tight mt-1">Grab Your Meal! 🍜</h1>
+    {{-- Tagline dan hashtag sama dengan halaman Katalog (diatur staff). --}}
+    @php
+      $tagline = \App\Models\Setting::raw('katalog_tagline', 'Coffee shop');
+      $hashtag = \App\Models\Setting::raw('katalog_hashtag', '#BeBetterThanCommonPlace');
+    @endphp
+    @if($tagline)<p class="text-sm font-semibold mt-1">{{ $tagline }}</p>@endif
+    @if($hashtag)<span class="inline-block mt-2 -rotate-2 rounded-full px-3 py-1 text-xs font-bold text-white" style="background:#c9611f">{{ $hashtag }}</span>@endif
   </div>
 
   <div class="relative mb-4">
