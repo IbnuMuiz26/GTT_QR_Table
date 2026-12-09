@@ -39,7 +39,7 @@
   <div>
     <label class="text-xs text-gray-500 block mb-1">Tanggal berlaku</label>
     <input name="date" type="date" required value="{{ old('date', request('date', now()->format('Y-m-d'))) }}" class="w-full border rounded-lg p-2">
-    <p class="text-xs text-gray-400 mt-1">Tanggal server sekarang: {{ now()->format('d/m/Y') }}. Kode hanya diterima kalau tanggalnya sama dengan tanggal server saat void.</p>
+    <p class="text-xs text-gray-400 mt-1">Berlaku untuk tanggal server: {{ now()->format('d/m/Y') }}.</p>
   </div>
   <button class="w-full text-white rounded-lg p-2" style="background:var(--brand-primary)">Buat Kode</button>
 </form>
