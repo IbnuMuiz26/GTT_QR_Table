@@ -47,12 +47,12 @@ class StaffController extends Controller {
             Order::whereIn('id', $ids)->delete();
         }
     }
-    public function orders() {
+    public function orders(Request $r) {
         $this->reconcileQris();
         $this->purgeStaleUnpaid();
         $orders = Order::with('items', 'table')->queue()->oldest('paid_at')->get();
         $html = view('staff._orders_list', compact('orders'))->render();
-        return view('staff.orders', [
+        return view('staff.orders', $this->habisData($r) + [
             'html' => $html, 'sig' => md5($html),
             'queueCount' => $orders->count(),
             'unpaidCount' => Order::unpaidVisible()->count(),
@@ -232,22 +232,27 @@ class StaffController extends Controller {
         $lastClosed = Shift::where('status', 'closed')->latest('closed_at')->first();
         return view('staff.shift', compact('shift', 'unpaidCount', 'lastClosed'));
     }
-    /** Halaman Menu Habis: tandai menu Habis untuk hari ini. Semua perubahan dicatat (siapa, kapan). */
-    public function habisIndex(Request $r) {
-        $menus = \App\Models\Menu::where('is_available', true)->orderBy('category')->orderBy('name')->get();
-        $logs = (int) $r->user()->grade >= 4 ? \App\Models\MenuHabisLog::latest('id')->limit(40)->get() : collect();
-        return view('staff.habis', compact('menus', 'logs'));
+    /** Data pop up Menu Habis di halaman Pesanan Masuk. */
+    private function habisData(Request $r): array {
+        $menus = \App\Models\Menu::where('is_available', true)->orderBy('category')->orderBy('name')->get()
+            ->map(fn ($m) => ['id' => $m->id, 'name' => $m->name, 'category' => $m->category, 'habis' => $m->isSoldOut(), 'url' => route('staff.habis.toggle', $m)])->values();
+        $logs = (int) $r->user()->grade >= 4
+            ? \App\Models\MenuHabisLog::latest('id')->limit(40)->get()->map(fn ($l) => $this->logRow($l))->values() : collect();
+        return ['menus' => $menus, 'logs' => $logs];
+    }
+    private function logRow($l): array {
+        return ['menu' => $l->menu_name, 'action' => $l->action, 'who' => ($l->user_name ?? '-') . ' (NIK ' . ($l->user_nik ?? '-') . ')', 'at' => $l->created_at->format('d/m H:i')];
     }
 
     public function habisToggle(Request $r, \App\Models\Menu $menu) {
         // Hanya mengubah status Habis hari ini. Harga, ketersediaan permanen, dan data menu lain tidak tersentuh.
         $habis = !$menu->isSoldOut();
         $menu->forceFill(['sold_out_on' => $habis ? now()->toDateString() : null])->save();
-        \App\Models\MenuHabisLog::create([
+        $log = \App\Models\MenuHabisLog::create([
             'menu_id' => $menu->id, 'menu_name' => $menu->name, 'action' => $habis ? 'habis' : 'tersedia',
             'user_id' => $r->user()->id, 'user_name' => $r->user()->name, 'user_nik' => $r->user()->email,
         ]);
-        return back()->with('ok', $menu->name . ($habis ? ' ditandai habis sampai hari ini berakhir.' : ' tersedia lagi.'));
+        return response()->json(['habis' => $habis, 'log' => (int) $r->user()->grade >= 4 ? $this->logRow($log) : null]);
     }
 
     public function openShift(Request $r) {
