@@ -47,6 +47,8 @@ Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff
     Route::post('/notifikasi', [NotificationController::class, 'store'])->name('notifikasi.store');
     Route::delete('/notifikasi/{notif}', [NotificationController::class, 'destroy'])->name('notifikasi.destroy');
     Route::delete('/notifikasi', [NotificationController::class, 'clear'])->name('notifikasi.clear');
+    Route::get('/stok', [StaffController::class, 'stok'])->name('stok');
+    Route::post('/stok/{menu}', [StaffController::class, 'stokToggle'])->middleware('throttle:30,1')->name('stok.toggle');
     Route::get('/shift', [StaffController::class, 'shift'])->name('shift');
     Route::post('/shift/buka', [StaffController::class, 'openShift'])->name('shift.open');
     Route::post('/shift/tutup', [StaffController::class, 'closeShift'])->name('shift.close');

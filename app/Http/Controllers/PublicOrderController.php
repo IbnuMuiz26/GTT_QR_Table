@@ -35,6 +35,7 @@ class PublicOrderController extends Controller {
         $total = 0; $rows = [];
         foreach ($items as $i) {
             if (!$m = $menus->get($i['id'])) continue;
+            if ($m->isSoldOut()) abort(422, "{$m->name} sedang habis. Hapus dari keranjang lalu coba lagi.");
             $selectedIds = collect($i['options'] ?? []);
             $usePromo = $m->promo_price && $m->promo_price > 0 && $m->promo_price < $m->price;
             $price = $usePromo ? $m->promo_price : $m->price;

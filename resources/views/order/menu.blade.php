@@ -56,6 +56,7 @@
 $menuJson = $menus->map(function ($m) {
     return [
         'id' => $m->id,
+        'soldOut' => $m->isSoldOut(),
         'name' => $m->name,
         'price' => $m->price,
         'promoPrice' => $m->promo_price,
@@ -117,7 +118,8 @@ $menuJson = $menus->map(function ($m) {
           <div class="o-card o-prod" @click="openDetail(m)">
             <div class="relative">
               <img :src="m.image || '/images/no-image.svg'" :alt="m.name" loading="lazy">
-              <span x-show="m.promoPrice && m.promoPrice < m.price" class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold rounded-full px-2 py-1">PROMO</span>
+              <span x-show="m.promoPrice && m.promoPrice < m.price && !m.soldOut" class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold rounded-full px-2 py-1">PROMO</span>
+              <div x-show="m.soldOut" class="absolute inset-0 flex items-center justify-center bg-white/70"><span class="bg-slate-800 text-white text-xs font-bold tracking-wide rounded-full px-3 py-1">HABIS</span></div>
             </div>
             <div class="p-3 flex-1 flex flex-col justify-between gap-2">
               <div class="font-semibold text-sm leading-tight" x-text="m.name"></div>
@@ -126,8 +128,8 @@ $menuJson = $menus->map(function ($m) {
                   <div x-show="m.promoPrice && m.promoPrice < m.price" class="text-[11px] text-gray-400 line-through" x-text="rp(m.price)"></div>
                   <div class="text-sm font-bold" style="color:var(--brand-primary)" x-text="rp(effectivePrice(m))"></div>
                 </div>
-                <button type="button" @click.stop="openAdd(m)" :aria-label="'Tambah ' + m.name"
-                        class="shrink-0 w-9 h-9 text-white rounded-full text-2xl leading-none" style="background:var(--brand-primary)">+</button>
+                <button type="button" @click.stop="openAdd(m)" :aria-label="'Tambah ' + m.name" :disabled="m.soldOut"
+                        class="shrink-0 w-9 h-9 text-white rounded-full text-2xl leading-none disabled:opacity-30" style="background:var(--brand-primary)">+</button>
               </div>
             </div>
           </div>
@@ -165,10 +167,11 @@ $menuJson = $menus->map(function ($m) {
             </div>
             <div class="mt-4 text-sm text-gray-500 leading-relaxed whitespace-pre-line" x-text="activeMenu.description || 'Tidak ada deskripsi menu.'"></div>
 
-            <button type="button" @click="closeDetail(); openAdd(activeMenu)"
-                    class="o-btn mt-6">
-              <span x-show="activeMenu.groups && activeMenu.groups.length">Pilih Menu</span>
-              <span x-show="!activeMenu.groups || !activeMenu.groups.length">Tambah ke Keranjang</span>
+            <button type="button" @click="closeDetail(); openAdd(activeMenu)" :disabled="activeMenu.soldOut"
+                    class="o-btn mt-6 disabled:opacity-40">
+              <span x-show="activeMenu.soldOut">Sedang habis</span>
+              <span x-show="!activeMenu.soldOut && activeMenu.groups && activeMenu.groups.length">Pilih Menu</span>
+              <span x-show="!activeMenu.soldOut && (!activeMenu.groups || !activeMenu.groups.length)">Tambah ke Keranjang</span>
             </button>
           </div>
         </div>
@@ -395,6 +398,7 @@ function cart(menus) {
     },
 
     openAdd(m) {
+      if (m.soldOut) return;
       this.activeMenu = m;
       this.qty = 1;
 

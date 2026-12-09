@@ -132,7 +132,7 @@ dialog.det::backdrop{background:rgba(30,12,0,.6)}
 @endphp
 <article class="card" tabindex="0" role="button" aria-haspopup="dialog" data-detail="{{ json_encode($detail) }}">
   <div class="ph{{ $cut ? '' : ' flat' }}"><img src="{{ $src }}" alt="{{ $m->name }}" loading="lazy" decoding="async"></div>
-  <div class="bd">@if(in_array($m->id, $andalan))<span class="tag">Andalan</span>@endif<h3>{{ $m->name }}</h3>@if($m->description)<p>{{ $m->description }}</p>@endif @if($harga)<div class="pr">{{ $rp($m->price) }}</div>@endif</div>
+  <div class="bd">@if($m->isSoldOut())<span class="tag" style="background:#334155;color:#fff">Habis</span>@elseif(in_array($m->id, $andalan))<span class="tag">Andalan</span>@endif<h3>{{ $m->name }}</h3>@if($m->description)<p>{{ $m->description }}</p>@endif @if($harga)<div class="pr">{{ $rp($m->price) }}</div>@endif</div>
 </article>
 @endforeach
 </div></section>
