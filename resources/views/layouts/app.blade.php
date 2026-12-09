@@ -421,7 +421,7 @@ window.__markNotifSeen = function () {
   primary.forEach(item => {
     const active = isActive(item);
     const style = active ? 'style="color:var(--brand-primary)"' : '';
-    const cls = 'flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] ' + (active ? 'bg-slate-50' : 'text-slate-500');
+    const cls = 'flex-1 basis-0 min-w-0 flex flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] text-center leading-tight ' + (active ? 'bg-slate-50' : 'text-slate-500');
     if (item.action) {
       navHtml += `<button type="button" ${style} onclick="__bumpMenuUsage('${item.key}')" ${actionAttr(item)} class="${cls}">${svg(item.icon)}${item.label}</button>`;
     } else {
@@ -430,7 +430,7 @@ window.__markNotifSeen = function () {
   });
   if (rest.length > 0) {
     const moreActive = rest.some(isActive);
-    navHtml += `<button type="button" x-on:click="drawerOpen=true" class="flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] ${moreActive ? 'bg-slate-50' : 'text-slate-500'}">${svg('more')}Lainnya</button>`;
+    navHtml += `<button type="button" x-on:click="drawerOpen=true" class="flex-1 basis-0 min-w-0 flex flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] text-center leading-tight ${moreActive ? 'bg-slate-50' : 'text-slate-500'}">${svg('more')}Lainnya</button>`;
   }
   document.getElementById('bottom-nav').innerHTML = navHtml;
 
