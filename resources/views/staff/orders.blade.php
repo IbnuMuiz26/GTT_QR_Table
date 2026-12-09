@@ -13,7 +13,7 @@
               class="relative -ml-0.5 border-2 rounded-r-lg px-3 py-1.5 text-sm font-semibold">Belum dibayar <span class="opacity-80" data-unpaid-count>{{ $unpaidCount }}</span></button>
     </div>
     <div x-data="habisModal()" class="contents">
-      <button type="button" @click="open=true" class="border-2 border-slate-300 bg-white text-gray-700 rounded-lg px-3 py-1.5 text-sm font-semibold">Menu habis <span x-show="count()" x-cloak class="ml-1 rounded-full bg-red-600 px-1.5 text-xs text-white" x-text="count()"></span></button>
+      <button type="button" @click="open=true" class="border-2 border-slate-300 bg-white text-gray-700 rounded-lg px-3 py-1.5 text-sm font-semibold">Habis <span x-show="count()" x-cloak class="ml-1 rounded-full bg-red-600 px-1.5 text-xs text-white" x-text="count()"></span></button>
       <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @keydown.escape.window="open=false">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-sm max-h-[85vh] flex flex-col p-5 relative text-gray-800" role="dialog" aria-modal="true" @click.outside="open=false">
           <button type="button" @click="open=false" aria-label="Tutup" class="absolute top-3 right-3 text-gray-400 text-xl">&times;</button>
