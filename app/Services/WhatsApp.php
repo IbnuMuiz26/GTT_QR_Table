@@ -31,14 +31,11 @@ class WhatsApp
 
     private static function baseUrl(): ?string
     {
-        $base = trim((string) Setting::get('wa_public_url', ''));
-        if ($base === '') {
-            $host = request()->getHost();
-            $local = in_array($host, ['localhost', '127.0.0.1', '0.0.0.0', '::1'], true)
-                || preg_match('/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/', $host);
-            if ($local) return null;
-            $base = request()->getSchemeAndHttpHost();
-        }
+        $host = request()->getHost();
+        $local = in_array($host, ['localhost', '127.0.0.1', '0.0.0.0', '::1'], true)
+            || preg_match('/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/', $host);
+        if ($local) return null;
+        $base = request()->getSchemeAndHttpHost();
         return rtrim($base, '/');
     }
 
