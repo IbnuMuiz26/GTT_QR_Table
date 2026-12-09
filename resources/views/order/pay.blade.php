@@ -18,7 +18,7 @@
   </div>
   <div id="expired-box" class="{{ $hasQr ? 'hidden' : '' }} space-y-2">
     <p class="text-red-600 font-semibold">{{ $order->payment_qr_url ? 'QR sudah kedaluwarsa.' : 'Gagal membuat QRIS.' }}</p>
-    <a href="{{ route('payment.show', $order->code) }}" class="block bg-green-600 text-white rounded p-3 font-semibold">Buat QR baru</a>
+    <a href="{{ route('payment.show', $order->code) }}" class="o-btn">Buat QR baru</a>
   </div>
   <p id="status" class="text-sm text-gray-400">Menunggu pembayaran...</p>
   <div class="text-left text-sm border-t pt-3">
@@ -27,11 +27,11 @@
   </div>
   <form method="POST" action="{{ route('payment.cash', $order->code) }}">
     @csrf
-    <button class="w-full bg-slate-700 text-white rounded p-3 text-sm font-semibold">Ganti ke bayar di kasir</button>
+    <button class="o-btn2">Ganti ke bayar di kasir</button>
   </form>
   <form method="POST" action="{{ route('payment.cancel', $order->code) }}" onsubmit="return confirm('Batalkan pesanan ini?')">
     @csrf
-    <button class="text-sm text-red-600 underline py-2">Batalkan pesanan</button>
+    <button class="o-danger">Batalkan pesanan</button>
   </form>
 </div>
 </div>

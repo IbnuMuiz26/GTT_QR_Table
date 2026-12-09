@@ -13,4 +13,13 @@ body{background:#fff7ed !important}
 .o-steps span.on{border-color:var(--brand-primary);color:#4e2a10}
 .o-gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .o-gal img{flex:0 0 100%;width:100%;aspect-ratio:1/1;object-fit:cover;scroll-snap-align:center;background:#ffedd5}
+.o-btn,.o-btn2{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:50px;padding:12px 16px;border-radius:999px;font-weight:700;border:2px solid var(--brand-primary)}
+.o-btn{background:var(--brand-primary);color:#fff}
+.o-btn2{background:#fff;color:var(--brand-primary)}
+.o-btn:disabled{background:#d1d5db;border-color:#d1d5db}
+.o-danger{font-size:14px;color:#dc2626;text-decoration:underline;padding:8px}
+.o-step{width:34px;height:34px;border-radius:999px;border:2px solid var(--brand-primary);font-size:18px;line-height:1;font-weight:700;background:#fff;color:var(--brand-primary)}
+.o-step.plus{background:var(--brand-primary);color:#fff}
+.o-input{width:100%;border:1px solid #fed7aa;border-radius:14px;padding:12px 14px;background:#fff}
+.o-pick{border:2px solid var(--brand-primary);background:#fff7ed;border-radius:16px}
 </style>
