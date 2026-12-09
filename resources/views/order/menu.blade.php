@@ -165,7 +165,7 @@ $menuJson = $menus->map(function ($m) {
                 <span class="text-xl font-bold" style="color:var(--brand-primary)" x-text="rp(activeMenu.price)"></span>
               </template>
             </div>
-            <div class="mt-4 text-sm text-gray-500 leading-relaxed whitespace-pre-line" x-text="activeMenu.description || 'Tidak ada deskripsi menu.'"></div>
+            <div x-show="activeMenu.description" class="mt-4 text-sm text-gray-500 leading-relaxed whitespace-pre-line" x-text="activeMenu.description || ''"></div>
 
             <button type="button" @click="closeDetail(); openAdd(activeMenu)" :disabled="activeMenu.soldOut"
                     class="o-btn mt-6 disabled:opacity-40">

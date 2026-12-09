@@ -30,7 +30,7 @@
     <h2 class="font-semibold mb-1">Pembayaran QRIS</h2>
     <label class="text-sm block">QR berlaku (menit)
       <input name="qr_expiry_minutes" type="number" min="1" max="120" value="{{ $qr_expiry }}" class="w-full border rounded p-2 mt-1"></label>
-    <p class="text-xs text-gray-500">Setelah waktu habis QR kedaluwarsa dan pelanggan bisa membuat QR baru. Kalau Midtrans menolak durasi khusus, dipakai bawaan 15 menit.</p>
+    <p class="text-xs text-gray-500">QR kedaluwarsa setelah waktu ini; pelanggan bisa buat QR baru.</p>
   </div>
 
 @if(auth()->user()->isOwner())
@@ -38,7 +38,7 @@
     <h2 class="font-semibold mb-1">Void</h2>
     <label class="text-sm block">Batas nominal void Staff (Rp)
       <input name="void_limit_staff" type="number" min="0" step="1000" value="{{ $void_limit }}" class="w-full border rounded p-2 mt-1"></label>
-    <p class="text-xs text-gray-500">Staff (grade 4) tetap memakai kode void, dan bisa menerbitkannya (termasuk untuk dirinya sendiri) hanya untuk pesanan sampai nominal ini. Di atasnya kode harus dari Admin. Admin tanpa batas dan tanpa kode.</p>
+    <p class="text-xs text-gray-500">Staff bisa menerbitkan kode void hanya sampai nominal ini. Di atasnya perlu kode dari Admin.</p>
   </div>
 @else
   <div class="bg-white rounded-lg shadow p-4 space-y-1">
@@ -54,7 +54,7 @@
     <input id="snd-text" name="sound_text" maxlength="160" value="{{ $sound_text }}" placeholder="Teks yang diucapkan" class="w-full border rounded p-2">
     <label class="flex items-center gap-2"><input type="radio" name="sound_mode" value="file" x-model="smode"> File suara</label>
     <input id="snd-file" type="file" name="sound_file" accept="audio/*" class="w-full text-sm">
-    <p id="snd-msg" class="text-xs text-gray-500">mp3, wav, ogg, m4a, aac. Maksimal 1 MB dan 10 detik. File dicek dulu sebelum disimpan.</p>
+    <p id="snd-msg" class="text-xs text-gray-500">mp3/wav/ogg/m4a/aac, maks. 1 MB &amp; 10 detik.</p>
     <audio id="snd-prev" controls class="w-full hidden"></audio>
     @if($sound_file)
     <div class="text-sm border-t pt-2">File aktif:

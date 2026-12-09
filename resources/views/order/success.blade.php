@@ -15,11 +15,11 @@
   </div>
 
   @if($order->status === 'void')
-    <div class="bg-gray-200 text-gray-700 rounded-2xl p-3 font-semibold">Pesanan ini dibatalkan (void).</div>
+    <div class="bg-gray-200 text-gray-700 rounded-2xl p-3 font-semibold">Pesanan dibatalkan.</div>
   @elseif($order->payment_status === 'paid')
     <div class="bg-green-100 text-green-800 rounded-2xl p-3 font-semibold">Sudah dibayar ({{ strtoupper($order->payment_method) }})</div>
   @elseif($order->payment_method === 'cash')
-    <div class="bg-yellow-100 text-yellow-800 rounded-2xl p-3 text-sm">Silakan bayar di kasir dengan menunjukkan kode ini.</div>
+    <div class="bg-yellow-100 text-yellow-800 rounded-2xl p-3 text-sm">Tunjukkan kode ini ke kasir untuk membayar.</div>
     <a href="{{ route('payment.show', $order->code) }}" class="o-btn">Ganti ke QRIS</a>
   @else
     <a href="{{ route('payment.show', $order->code) }}" class="o-btn">Bayar dengan QRIS</a>
@@ -34,14 +34,12 @@
     @csrf
     <button class="o-danger">Batalkan pesanan</button>
   </form>
-  <p class="text-xs text-gray-400">Simpan kode ini. Pesanan mulai dibuat setelah pembayaran.</p>
   @else
   @if($order->status === 'done')
-  <div class="bg-green-100 text-green-800 rounded-2xl p-3 text-sm font-semibold">Pesanan sudah selesai. Selamat menikmati! 🍽️</div>
+  <div class="bg-green-100 text-green-800 rounded-2xl p-3 text-sm font-semibold">Selesai. Selamat menikmati! 🍽️</div>
   @elseif($isPaid)
-  <div class="bg-blue-50 text-blue-800 rounded-2xl p-3 text-sm font-semibold">👩‍🍳 Pesanan sedang disiapkan. Halaman ini akan berubah otomatis saat selesai.</div>
+  <div class="bg-blue-50 text-blue-800 rounded-2xl p-3 text-sm font-semibold">👩‍🍳 Sedang disiapkan</div>
   @endif
-  <p class="text-xs text-gray-400">Simpan kode ini.</p>
   @endif
 </div>
 </div>
