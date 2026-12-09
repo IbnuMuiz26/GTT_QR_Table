@@ -1,11 +1,11 @@
 @extends('layouts.app')
-@section('title', 'Ringkasan Pesanan')
+@section('title', 'Detail Pesanan')
 @section('content')
 @include('partials.order_style')
 <div class="max-w-md mx-auto pb-28" x-data='{ method: @json(old("payment_method", "qris")), busy: false, sheet: false }'>
   <a href="{{ route('order.menu', $table->token) }}" class="text-sm text-gray-500">&larr; Ubah pesanan</a>
   <div class="mt-2">@include('partials.order_steps', ['step' => 2])</div>
-  <h1 class="text-2xl font-extrabold">Ringkasan Pesanan</h1>
+  <h1 class="text-2xl font-extrabold">Detail Pesanan</h1>
   <p class="text-sm text-gray-500 mb-3">{{ $table->name }}</p>
 
   <form method="POST" action="{{ route('order.store', $table->token) }}" @submit="busy = true">
