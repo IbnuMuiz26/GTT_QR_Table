@@ -3,7 +3,7 @@
 @section('content')
 <h1 class="text-xl font-bold mb-3">Clerek (Tutup Shift)</h1>
 @if($shift)
-  <div class="bg-white rounded-lg shadow p-4 mb-4">
+  <div class="bg-white rounded-xl shadow p-4 mb-4">
     <p class="text-sm text-gray-500 mb-3">Dibuka oleh {{ $shift->opener->name }} · {{ $shift->opened_at->format('d/m/Y H:i') }}</p>
 
     @if($unpaidCount > 0)
@@ -23,7 +23,7 @@
     </form>
   </div>
 @else
-  <div class="bg-white rounded-lg shadow p-4 mb-4">
+  <div class="bg-white rounded-xl shadow p-4 mb-4">
     <p class="text-gray-500">Tidak ada shift yang sedang berjalan.</p>
   </div>
 @endif

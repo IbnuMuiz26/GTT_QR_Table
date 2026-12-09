@@ -9,7 +9,7 @@
 @endsection
 @section('content')
 <div x-data="{ tab: new URLSearchParams(location.search).get('tab') === 'qr' ? 'qr' : 'meja' }">
-  <h1 class="text-xl font-bold mb-2">Meja &amp; QR</h1>
+  <h1 class="text-xl font-bold mb-3">Meja &amp; QR</h1>
   @if($info = session('meja_nonaktif'))
   <div x-data="{ show: true }" x-show="show" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @keydown.escape.window="show=false">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 relative text-gray-800" role="dialog" aria-modal="true" @click.outside="show=false">

@@ -5,7 +5,7 @@
 <form method="POST" action="{{ route('admin.pengaturan.update') }}" enctype="multipart/form-data" class="space-y-4 max-w-md" x-data="{ mode: '{{ $mode }}' }">
   @csrf
 
-  <div class="bg-white rounded-lg shadow p-4 space-y-2">
+  <div class="bg-white rounded-xl shadow p-4 space-y-2">
     <h2 class="font-semibold mb-1">Info Resto (untuk struk)</h2>
     <input name="restaurant_name" value="{{ $restaurant_name }}" placeholder="Nama Resto" class="w-full border rounded p-2">
     <input name="restaurant_address" value="{{ $restaurant_address }}" placeholder="Alamat" class="w-full border rounded p-2">
@@ -13,7 +13,7 @@
     <label class="text-sm block">PPN (%)<input name="tax_percent" type="number" step="0.1" value="{{ $tax_percent }}" class="w-full border rounded p-2 mt-1"></label>
   </div>
 
-  <div class="bg-white rounded-lg shadow p-4 space-y-2">
+  <div class="bg-white rounded-xl shadow p-4 space-y-2">
     <h2 class="font-semibold mb-1">Tema Tampilan</h2>
     <label class="flex items-center gap-2"><input type="radio" name="theme_mode" value="default" x-model="mode"> Default (gelap)</label>
     <label class="flex items-center gap-2"><input type="radio" name="theme_mode" value="orange" x-model="mode"> Oranye</label>
@@ -26,7 +26,7 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-lg shadow p-4 space-y-2">
+  <div class="bg-white rounded-xl shadow p-4 space-y-2">
     <h2 class="font-semibold mb-1">Pembayaran QRIS</h2>
     <label class="text-sm block">QR berlaku (menit)
       <input name="qr_expiry_minutes" type="number" min="1" max="120" value="{{ $qr_expiry }}" class="w-full border rounded p-2 mt-1"></label>
@@ -34,21 +34,21 @@
   </div>
 
 @if(auth()->user()->isOwner())
-  <div class="bg-white rounded-lg shadow p-4 space-y-2">
+  <div class="bg-white rounded-xl shadow p-4 space-y-2">
     <h2 class="font-semibold mb-1">Void</h2>
     <label class="text-sm block">Batas nominal void Staff (Rp)
       <input name="void_limit_staff" type="number" min="0" step="1000" value="{{ $void_limit }}" class="w-full border rounded p-2 mt-1"></label>
     <p class="text-xs text-gray-500">Staff bisa menerbitkan kode void hanya sampai nominal ini. Di atasnya perlu kode dari Admin.</p>
   </div>
 @else
-  <div class="bg-white rounded-lg shadow p-4 space-y-1">
+  <div class="bg-white rounded-xl shadow p-4 space-y-1">
     <h2 class="font-semibold mb-1">Void</h2>
     <p class="text-sm">Batas nominal void Staff: <b>Rp {{ number_format((int) $void_limit, 0, ',', '.') }}</b></p>
     <p class="text-xs text-gray-500">Batas ini hanya bisa diubah oleh Admin.</p>
   </div>
 @endif
 
-  <div class="bg-white rounded-lg shadow p-4 space-y-2" x-data="{ smode: '{{ $sound_mode }}' }">
+  <div class="bg-white rounded-xl shadow p-4 space-y-2" x-data="{ smode: '{{ $sound_mode }}' }">
     <h2 class="font-semibold mb-1">Suara Pesanan Baru</h2>
     <label class="flex items-center gap-2"><input type="radio" name="sound_mode" value="tts" x-model="smode"> Teks (suara bawaan HP)</label>
     <input id="snd-text" name="sound_text" maxlength="160" value="{{ $sound_text }}" placeholder="Teks yang diucapkan" class="w-full border rounded p-2">

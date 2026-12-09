@@ -5,7 +5,7 @@
 @php $curStore = \App\Support\CurrentStore::store(); @endphp
 <p class="text-sm text-gray-500 mb-3">Toko: <b>{{ $curStore?->code }}</b>{{ $curStore ? ' - ' . $curStore->name : '' }}@if(auth()->user()->isOwner()) · ganti toko di menu Toko @endif</p>
 
-<div class="bg-white rounded-lg shadow p-4 mb-6 max-w-lg">
+<div class="bg-white rounded-xl shadow p-4 mb-6 max-w-lg">
   <h2 class="font-semibold mb-2">Daftarkan Akun Baru</h2>
   <form method="POST" action="{{ route('admin.karyawan.store') }}" class="space-y-2">
     @csrf
@@ -27,13 +27,13 @@
   @foreach($users as $u)
   @php $can = in_array($u->id, $manageIds, true); @endphp
   @if(!$can)
-  <div class="bg-white rounded-lg shadow p-4 text-sm">
+  <div class="bg-white rounded-xl shadow p-4 text-sm">
     <div class="text-xs text-gray-500">{{ $u->store_id === null ? 'Semua toko' : 'Toko ' . ($u->store?->code ?? '-') }}</div>
     <div class="font-semibold">{{ $u->name }} <span class="font-normal text-gray-500">· NIK {{ $u->email }} · Grade {{ $u->grade }}</span></div>
     <div class="text-xs text-gray-400">Hanya Admin yang bisa mengubah akun ini.</div>
   </div>
   @else
-  <div class="bg-white rounded-lg shadow p-4">
+  <div class="bg-white rounded-xl shadow p-4">
     <form method="POST" action="{{ route('admin.karyawan.update', $u) }}" class="space-y-2">
       @csrf @method('PUT')
       <div class="text-xs text-gray-500">{{ $u->store_id === null ? 'Semua toko' : 'Toko ' . ($u->store?->code ?? '-') }}</div>

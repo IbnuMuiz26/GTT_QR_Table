@@ -11,7 +11,7 @@
 @if($errors->any())<div class="bg-red-50 text-red-700 text-sm rounded p-2 mb-3 max-w-md">{{ $errors->first() }}</div>@endif
 
 @if($tab === 'section')
-<form method="POST" action="{{ route('admin.katalog.sections') }}" class="bg-white rounded-lg shadow p-4 space-y-3 max-w-md" id="form-section">
+<form method="POST" action="{{ route('admin.katalog.sections') }}" class="bg-white rounded-xl shadow p-4 space-y-3 max-w-md" id="form-section">
   @csrf
   <h2 class="font-semibold">Kategori (jenis produk)</h2>
   <p class="text-xs text-gray-500">Urutan di sini = urutan di menu. Kategori yang dihapus masuk ke "Lainnya".</p>
@@ -39,7 +39,7 @@
   <button class="w-full bg-slate-800 text-white rounded p-2">Simpan kategori</button>
 </form>
 @else
-<div class="bg-white rounded-lg shadow p-4 space-y-2 max-w-md mb-4" x-data="{ copied:false }">
+<div class="bg-white rounded-xl shadow p-4 space-y-2 max-w-md mb-4" x-data="{ copied:false }">
   <h2 class="font-semibold">Link halaman</h2>
   <input readonly value="{{ $url }}" class="w-full border rounded p-2 text-sm bg-gray-50" onclick="this.select()">
   <div class="flex gap-2">
@@ -52,7 +52,7 @@
 
 <form method="POST" action="{{ route('admin.katalog.update') }}" class="space-y-4 max-w-md">
   @csrf
-  <div class="bg-white rounded-lg shadow p-4 space-y-3">
+  <div class="bg-white rounded-xl shadow p-4 space-y-3">
     <label class="flex items-center gap-2"><input type="checkbox" name="katalog_on" value="1" @checked($on)> Halaman menu aktif</label>
     <label class="text-sm block">Judul
       <input name="katalog_judul" value="{{ old('katalog_judul', $judul) }}" maxlength="80" class="w-full border rounded p-2 mt-1">
@@ -68,7 +68,7 @@
     </label>
   </div>
 
-  <div class="bg-white rounded-lg shadow p-4 space-y-2">
+  <div class="bg-white rounded-xl shadow p-4 space-y-2">
     <h2 class="font-semibold">Jam operasional (WIB)</h2>
     <div class="grid grid-cols-2 gap-2">
       <label class="text-sm block">Buka<input type="time" name="buka" value="{{ old('buka', $buka) }}" class="w-full border rounded p-2 mt-1"></label>
@@ -77,7 +77,7 @@
     <p class="text-xs text-gray-500">Kosongkan keduanya untuk menyembunyikan jam.</p>
   </div>
 
-  <div class="bg-white rounded-lg shadow p-4 space-y-3" id="form-link">
+  <div class="bg-white rounded-xl shadow p-4 space-y-3" id="form-link">
     <h2 class="font-semibold">Link di header</h2>
     <p class="text-xs text-gray-500">Maks. 8. Link pertama jadi tombol utama.</p>
     <div class="space-y-2" data-list>
@@ -105,7 +105,7 @@
     <button type="button" data-add class="w-full border rounded p-2 text-sm">+ Tambah link</button>
   </div>
 
-  <div class="bg-white rounded-lg shadow p-4 space-y-2">
+  <div class="bg-white rounded-xl shadow p-4 space-y-2">
     <h2 class="font-semibold">Menu andalan</h2>
     <p class="text-xs text-gray-500">Yang dicentang tampil paling atas dengan label Andalan.</p>
     <div class="max-h-64 overflow-y-auto space-y-1 border rounded p-2">

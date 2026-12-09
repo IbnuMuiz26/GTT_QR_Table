@@ -4,7 +4,7 @@
 <h1 class="text-xl font-bold mb-1">Toko</h1>
 <p class="text-sm text-gray-500 mb-3">Tiap toko punya menu, meja/QR, karyawan, pesanan, shift, dan pengaturan sendiri. Pilih "Kelola" untuk berpindah toko.</p>
 
-<div class="bg-white rounded-lg shadow p-4 mb-6 max-w-lg">
+<div class="bg-white rounded-xl shadow p-4 mb-6 max-w-lg">
   <h2 class="font-semibold mb-2">Tambah Toko Baru</h2>
   <form method="POST" action="{{ route('admin.toko.store') }}" class="space-y-2">
     @csrf
@@ -21,7 +21,7 @@
 <h2 class="font-semibold mb-2">Daftar Toko</h2>
 <div class="space-y-3">
   @foreach($stores as $s)
-  <div class="bg-white rounded-lg shadow p-4 {{ $s->id === $currentId ? 'ring-2 ring-orange-500' : '' }}">
+  <div class="bg-white rounded-xl shadow p-4 {{ $s->id === $currentId ? 'ring-2 ring-orange-500' : '' }}">
     <div class="flex items-center justify-between gap-2 mb-2">
       <div class="text-xs text-gray-500">
         {{ $counts['users'][$s->id] ?? 0 }} akun · {{ $counts['tables'][$s->id] ?? 0 }} meja · {{ $counts['menus'][$s->id] ?? 0 }} menu
