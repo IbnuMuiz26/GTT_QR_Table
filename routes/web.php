@@ -12,8 +12,9 @@ Route::post('/login/toko', [AuthController::class, 'toko'])->middleware('throttl
 Route::post('/login/nama', [AuthController::class, 'lookup'])->middleware('throttle:login-lookup')->name('login.lookup');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::get('/katalog/{code?}', [\App\Http\Controllers\KatalogController::class, 'show'])->name('katalog');
-// Alamat lama halaman menu dialihkan ke /katalog
+Route::get('/beranda/{code?}', [\App\Http\Controllers\KatalogController::class, 'show'])->name('katalog');
+// Alamat lama (/katalog dan /menu) dialihkan ke /beranda supaya tautan yang sudah dibagikan tetap jalan
+Route::get('/katalog/{code?}', fn ($code = null) => redirect()->route('katalog', ['code' => $code]));
 Route::get('/menu/{kode?}', fn ($kode = null) => redirect()->route('katalog', ['code' => $kode]));
 Route::get('/menu-img/{menu}/{slot}', [PublicOrderController::class, 'menuImage'])->whereNumber('slot')->name('menu.image');
 Route::middleware(['store.route', 'throttle:300,1'])->group(function () {
