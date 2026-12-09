@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('title', $tab === 'section' ? 'Kategori' : 'Katalog')
+@section('title', $tab === 'section' ? 'Kategori' : 'Beranda')
 @section('content')
 @if($tab !== 'section')
-<h1 class="text-xl font-bold mb-1">Katalog</h1>
-<p class="text-sm text-gray-500 mb-3">Atur tampilan halaman katalog.</p>
+<h1 class="text-xl font-bold mb-1">Beranda</h1>
+<p class="text-sm text-gray-500 mb-3">Atur tampilan halaman Beranda.</p>
 @endif
 @include('partials.katalog_tabs', ['aktif' => $tab])
 
