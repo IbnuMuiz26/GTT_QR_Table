@@ -87,7 +87,8 @@ $menuJson = $menus->map(function ($m) {
   @include('partials.order_steps', ['step' => 1])
   <div class="o-hero mb-3">
     <p class="text-xs font-semibold uppercase tracking-wide">{{ $table->name }}</p>
-    <h1 class="text-2xl font-extrabold leading-tight mt-1">Mau pesan apa hari ini?</h1>
+    <h1 class="text-3xl font-extrabold leading-tight mt-1">Grab Your Meal! 🍜</h1>
+    <p class="text-sm font-semibold mt-1">Lapar? Haus? Tinggal pilih, kami siapkan.</p>
   </div>
 
   <div class="relative mb-4">
