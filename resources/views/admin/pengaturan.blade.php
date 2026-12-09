@@ -7,10 +7,10 @@
 
   <div class="bg-white rounded-xl shadow p-4 space-y-2">
     <h2 class="font-semibold mb-1">Info Resto (untuk struk)</h2>
-    <input name="restaurant_name" value="{{ $restaurant_name }}" placeholder="Nama Resto" class="w-full border rounded p-2">
-    <input name="restaurant_address" value="{{ $restaurant_address }}" placeholder="Alamat" class="w-full border rounded p-2">
-    <input name="contact_phone" value="{{ $contact_phone }}" placeholder="Kontak SMS/WA" class="w-full border rounded p-2">
-    <label class="text-sm block">PPN (%)<input name="tax_percent" type="number" step="0.1" value="{{ $tax_percent }}" class="w-full border rounded p-2 mt-1"></label>
+    <input name="restaurant_name" value="{{ $restaurant_name }}" placeholder="Nama Resto" class="w-full border rounded-lg p-2">
+    <input name="restaurant_address" value="{{ $restaurant_address }}" placeholder="Alamat" class="w-full border rounded-lg p-2">
+    <input name="contact_phone" value="{{ $contact_phone }}" placeholder="Kontak SMS/WA" class="w-full border rounded-lg p-2">
+    <label class="text-sm block">PPN (%)<input name="tax_percent" type="number" step="0.1" value="{{ $tax_percent }}" class="w-full border rounded-lg p-2 mt-1"></label>
   </div>
 
   <div class="bg-white rounded-xl shadow p-4 space-y-2">
@@ -20,8 +20,8 @@
     <label class="flex items-center gap-2"><input type="radio" name="theme_mode" value="clean" x-model="mode"> Dominan Putih (Clean)</label>
     <label class="flex items-center gap-2"><input type="radio" name="theme_mode" value="custom" x-model="mode"> Custom</label>
     <div x-show="mode === 'custom'" x-cloak class="space-y-2 border-t pt-3 mt-2">
-      <label class="text-sm block">Warna Utama<input type="color" name="theme_color1" value="{{ $color1 }}" class="w-full h-10 border rounded"></label>
-      <label class="text-sm block">Warna Kedua (untuk gradasi)<input type="color" name="theme_color2" value="{{ $color2 }}" class="w-full h-10 border rounded"></label>
+      <label class="text-sm block">Warna Utama<input type="color" name="theme_color1" value="{{ $color1 }}" class="w-full h-10 border rounded-lg"></label>
+      <label class="text-sm block">Warna Kedua (untuk gradasi)<input type="color" name="theme_color2" value="{{ $color2 }}" class="w-full h-10 border rounded-lg"></label>
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="theme_gradient" value="1" @checked($gradient)> Gunakan gradasi antara warna 1 & 2</label>
     </div>
   </div>
@@ -29,7 +29,7 @@
   <div class="bg-white rounded-xl shadow p-4 space-y-2">
     <h2 class="font-semibold mb-1">Pembayaran QRIS</h2>
     <label class="text-sm block">QR berlaku (menit)
-      <input name="qr_expiry_minutes" type="number" min="1" max="120" value="{{ $qr_expiry }}" class="w-full border rounded p-2 mt-1"></label>
+      <input name="qr_expiry_minutes" type="number" min="1" max="120" value="{{ $qr_expiry }}" class="w-full border rounded-lg p-2 mt-1"></label>
     <p class="text-xs text-gray-500">QR kedaluwarsa setelah waktu ini; pelanggan bisa buat QR baru.</p>
   </div>
 
@@ -37,7 +37,7 @@
   <div class="bg-white rounded-xl shadow p-4 space-y-2">
     <h2 class="font-semibold mb-1">Void</h2>
     <label class="text-sm block">Batas nominal void Staff (Rp)
-      <input name="void_limit_staff" type="number" min="0" step="1000" value="{{ $void_limit }}" class="w-full border rounded p-2 mt-1"></label>
+      <input name="void_limit_staff" type="number" min="0" step="1000" value="{{ $void_limit }}" class="w-full border rounded-lg p-2 mt-1"></label>
     <p class="text-xs text-gray-500">Staff bisa menerbitkan kode void hanya sampai nominal ini. Di atasnya perlu kode dari Admin.</p>
   </div>
 @else
@@ -51,7 +51,7 @@
   <div class="bg-white rounded-xl shadow p-4 space-y-2" x-data="{ smode: '{{ $sound_mode }}' }">
     <h2 class="font-semibold mb-1">Suara Pesanan Baru</h2>
     <label class="flex items-center gap-2"><input type="radio" name="sound_mode" value="tts" x-model="smode"> Teks (suara bawaan HP)</label>
-    <input id="snd-text" name="sound_text" maxlength="160" value="{{ $sound_text }}" placeholder="Teks yang diucapkan" class="w-full border rounded p-2">
+    <input id="snd-text" name="sound_text" maxlength="160" value="{{ $sound_text }}" placeholder="Teks yang diucapkan" class="w-full border rounded-lg p-2">
     <label class="flex items-center gap-2"><input type="radio" name="sound_mode" value="file" x-model="smode"> File suara</label>
     <input id="snd-file" type="file" name="sound_file" accept="audio/*" class="w-full text-sm">
     <p id="snd-msg" class="text-xs text-gray-500">mp3/wav/ogg/m4a/aac, maks. 1 MB &amp; 10 detik.</p>
@@ -62,10 +62,10 @@
       <label class="text-xs flex items-center gap-2 mt-1"><input type="checkbox" name="sound_remove" value="1"> Hapus file ini</label>
     </div>
     @endif
-    <button type="button" id="snd-test" class="w-full bg-slate-200 rounded p-2 text-sm">Coba suara</button>
+    <button type="button" id="snd-test" class="w-full bg-slate-200 rounded-lg p-2 text-sm">Coba suara</button>
   </div>
 
-  <button class="w-full bg-slate-800 text-white rounded p-2">Simpan Pengaturan</button>
+  <button class="w-full bg-slate-800 text-white rounded-lg p-2">Simpan Pengaturan</button>
 </form>
 <script>
 (function () {

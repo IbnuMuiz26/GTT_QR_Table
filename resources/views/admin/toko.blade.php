@@ -9,12 +9,12 @@
   <form method="POST" action="{{ route('admin.toko.store') }}" class="space-y-2">
     @csrf
     <input name="code" value="{{ old('code') }}" maxlength="6" required autocomplete="off" autocapitalize="characters" placeholder="Kode toko (2-6 huruf/angka, mis. GTT2)"
-           oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" class="border rounded w-full p-2 font-mono tracking-widest">
-    <input name="name" value="{{ old('name') }}" maxlength="100" required placeholder="Nama toko" class="border rounded w-full p-2">
-    <input name="address" value="{{ old('address') }}" maxlength="200" placeholder="Alamat (opsional)" class="border rounded w-full p-2">
-    <input name="phone" value="{{ old('phone') }}" maxlength="50" placeholder="Kontak (opsional)" class="border rounded w-full p-2">
+           oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" class="border rounded-lg w-full p-2 font-mono tracking-widest">
+    <input name="name" value="{{ old('name') }}" maxlength="100" required placeholder="Nama toko" class="border rounded-lg w-full p-2">
+    <input name="address" value="{{ old('address') }}" maxlength="200" placeholder="Alamat (opsional)" class="border rounded-lg w-full p-2">
+    <input name="phone" value="{{ old('phone') }}" maxlength="50" placeholder="Kontak (opsional)" class="border rounded-lg w-full p-2">
     <p class="text-xs text-gray-500">Kode toko dipakai sebagai awalan kode pesanan dan wajib diisi saat login di perangkat toko itu.</p>
-    <button class="bg-green-600 text-white rounded px-4 py-2 w-full">Buat Toko</button>
+    <button class="bg-slate-800 text-white rounded-lg px-4 py-2 w-full">Buat Toko</button>
   </form>
 </div>
 
@@ -30,7 +30,7 @@
         <span class="text-xs font-semibold text-orange-600">Sedang dikelola</span>
       @elseif($s->is_active)
         <form method="POST" action="{{ route('admin.toko.enter', $s) }}">@csrf
-          <button class="bg-slate-800 text-white text-sm px-3 py-1 rounded">Kelola</button>
+          <button class="bg-slate-800 text-white text-sm px-3 py-1 rounded-lg">Kelola</button>
         </form>
       @else
         <span class="text-xs text-gray-400">Nonaktif</span>
@@ -41,14 +41,14 @@
       @csrf @method('PUT')
       <div class="grid grid-cols-3 gap-2">
         <input name="code" value="{{ $s->code }}" maxlength="6" required autocapitalize="characters"
-               oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" class="border rounded p-2 font-mono tracking-widest col-span-1">
-        <input name="name" value="{{ $s->name }}" maxlength="100" required placeholder="Nama toko" class="border rounded p-2 col-span-2">
+               oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" class="border rounded-lg p-2 font-mono tracking-widest col-span-1">
+        <input name="name" value="{{ $s->name }}" maxlength="100" required placeholder="Nama toko" class="border rounded-lg p-2 col-span-2">
       </div>
-      <input name="address" value="{{ $s->address }}" maxlength="200" placeholder="Alamat" class="border rounded w-full p-2">
-      <input name="phone" value="{{ $s->phone }}" maxlength="50" placeholder="Kontak" class="border rounded w-full p-2">
+      <input name="address" value="{{ $s->address }}" maxlength="200" placeholder="Alamat" class="border rounded-lg w-full p-2">
+      <input name="phone" value="{{ $s->phone }}" maxlength="50" placeholder="Kontak" class="border rounded-lg w-full p-2">
       <div class="flex items-center justify-between">
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" @checked($s->is_active)> Aktif (bisa login & menerima pesanan)</label>
-        <button class="bg-blue-600 text-white text-sm px-3 py-1 rounded">Simpan</button>
+        <button class="bg-slate-800 text-white text-sm px-3 py-1 rounded-lg">Simpan</button>
       </div>
     </form>
   </div>

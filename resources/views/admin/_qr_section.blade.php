@@ -10,12 +10,12 @@
   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
     <h2 class="font-semibold">Cetak QR Meja</h2>
     <div class="flex flex-wrap gap-2 text-sm">
-      <button type="button" @click="toggleAll()" class="border border-slate-300 bg-white px-3 py-1.5 rounded"
+      <button type="button" @click="toggleAll()" class="border border-slate-300 bg-white px-3 py-1.5 rounded-lg"
               x-text="all ? 'Batal pilih' : 'Pilih semua'"></button>
       <button type="button" @click="go(sel)" :disabled="!sel.length"
-              class="bg-orange-600 text-white px-3 py-1.5 rounded disabled:opacity-40 disabled:cursor-not-allowed"
+              class="bg-orange-600 text-white px-3 py-1.5 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"
               x-text="'Print pilihan (' + sel.length + ')'"></button>
-      <button type="button" @click="go(ids)" class="bg-slate-800 text-white px-3 py-1.5 rounded">Print semua</button>
+      <button type="button" @click="go(ids)" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg">Print semua</button>
     </div>
   </div>
 

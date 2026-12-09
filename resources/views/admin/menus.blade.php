@@ -511,7 +511,7 @@
           </label>
 
           <button type="submit"
-                  class="bg-blue-600 text-white text-sm font-semibold px-5 py-2.5 rounded-lg">
+                  class="bg-slate-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg">
             Simpan
           </button>
 
@@ -547,7 +547,7 @@
 
               <button type="button"
                       @click="addGroup()"
-                      class="bg-green-600 text-white text-xs px-3 py-2 rounded-lg">
+                      class="bg-slate-800 text-white text-xs px-3 py-2 rounded-lg">
                 + Tambah Grup
               </button>
 
