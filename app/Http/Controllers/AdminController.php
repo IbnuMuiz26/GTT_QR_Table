@@ -57,6 +57,7 @@ class AdminController extends Controller {
     }
 
     public function menuStore(Request $r) {
+        MenuImage::$cutoutHasil = null;
         $d = $this->menuData($r);
         $menu = Menu::create($d);
 
@@ -66,10 +67,11 @@ class AdminController extends Controller {
             }
         }
 
-        return back()->with('ok', 'Menu ditambahkan');
+        return back()->with('ok', 'Menu ditambahkan.' . MenuImage::pesanCutout());
     }
 
     public function menuUpdate(Request $r, Menu $menu) {
+        MenuImage::$cutoutHasil = null;
         $d = $this->menuData($r);
 
         // Upload hanya jika file baru dipilih; jika kosong, gambar lama tetap.
@@ -163,7 +165,7 @@ class AdminController extends Controller {
             }
         });
 
-        return back()->with('ok', 'Menu dan tambahan berhasil disimpan');
+        return back()->with('ok', 'Menu dan tambahan berhasil disimpan.' . MenuImage::pesanCutout());
     }
     public function menuDestroy(Menu $menu) {
         foreach ([$menu->image_url, $menu->image_url_2, $menu->image_url_3] as $url) {
