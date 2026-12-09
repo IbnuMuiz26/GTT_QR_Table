@@ -197,7 +197,9 @@
   {{-- =========================
        TAMBAH MENU
   ========================== --}}
-  <div class="bg-white rounded-xl shadow p-4 mb-5"
+  @include('partials.menu_toolbar')
+
+  <div class="bg-white rounded-xl shadow p-4 mb-5" id="form-baru" @if(!$errors->any()) hidden @endif
        x-data="imageUpload()">
 
     <h2 class="font-semibold mb-4">Tambah Menu Baru</h2>
@@ -219,10 +221,10 @@
         <div class="grid grid-cols-2 gap-2">
 
           <select name="category"
-                  aria-label="Section"
+                  aria-label="Kategori"
                   class="w-full border rounded-lg p-2.5 text-sm bg-white"
                   required>
-            <option value="">Pilih section</option>
+            <option value="">Pilih kategori</option>
             @foreach($sections as $s)<option value="{{ $s }}">{{ $s }}</option>@endforeach
             <option value="Lainnya">Lainnya</option>
           </select>
@@ -306,6 +308,8 @@
   @foreach($menus as $m)
 
     <div class="bg-white rounded-xl shadow p-4"
+         data-produk="{{ mb_strtolower($m->name) }}"
+         data-section="{{ \App\Support\Katalog::sectionOf($m, $sections) }}"
          x-data="menuEditor(@js($m->addonGroups->map(function($g) {
             return [
                 'id' => $g->id,
@@ -332,7 +336,7 @@
           <div class="min-w-0">
             <div class="menu-admin-title truncate">{{ $m->name }}</div>
             <div class="menu-admin-meta">
-              {{ $m->category }} · Rp {{ number_format($m->promo_price ?: $m->price, 0, ',', '.') }}
+              Rp {{ number_format($m->promo_price ?: $m->price, 0, ',', '.') }}
             </div>
           </div>
         </div>
@@ -355,6 +359,17 @@
           </svg>
         </button>
       </div>
+
+      {{-- Pindah kategori: langsung tersimpan saat dipilih --}}
+      @php $kini = \App\Support\Katalog::sectionOf($m, $sections); @endphp
+      <form method="POST" action="{{ route('admin.menus.section', $m) }}" class="flex items-center gap-2 px-4 pb-1">
+        @csrf
+        <label for="sec-{{ $m->id }}" class="text-xs text-gray-500">Kategori</label>
+        <select id="sec-{{ $m->id }}" name="section" onchange="this.form.submit()" class="flex-1 min-w-0 border rounded-lg p-2 text-sm bg-white">
+          @if($kini === 'Lainnya')<option value="" selected disabled>Pilih kategori</option>@endif
+          @foreach($sections as $s)<option value="{{ $s }}" @selected($kini === $s)>{{ $s }}</option>@endforeach
+        </select>
+      </form>
 
       <template x-teleport="body">
         <div x-show="editOpen"
@@ -434,12 +449,12 @@
 
               @php $pilih = \App\Support\Katalog::sectionOf($m, $sections); @endphp
               <select name="category"
-                      aria-label="Section"
+                      aria-label="Kategori"
                       class="w-full border rounded-lg p-2.5 text-sm bg-white"
                       required>
                 @foreach($sections as $s)<option value="{{ $s }}" @selected($pilih === $s)>{{ $s }}</option>@endforeach
-                {{-- Belum punya section: pertahankan kategori lama sampai dipilih. --}}
-                @if($pilih === 'Lainnya')<option value="{{ $m->category ?: 'Lainnya' }}" selected>{{ $m->category ?: 'Lainnya' }} (tanpa section)</option>@endif
+                {{-- Belum punya kategori dari daftar: pertahankan nilai lama sampai dipilih. --}}
+                @if($pilih === 'Lainnya')<option value="{{ $m->category ?: 'Lainnya' }}" selected>{{ $m->category ?: 'Lainnya' }} (tanpa kategori)</option>@endif
               </select>
 
               <input name="price"
@@ -496,7 +511,7 @@
           </label>
 
           <button type="submit"
-                  class="bg-blue-600 text-white text-sm font-semibold px-5 py-2.5 rounded-lg">
+                  class="bg-slate-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg">
             Simpan
           </button>
 
@@ -532,7 +547,7 @@
 
               <button type="button"
                       @click="addGroup()"
-                      class="bg-green-600 text-white text-xs px-3 py-2 rounded-lg">
+                      class="bg-slate-800 text-white text-xs px-3 py-2 rounded-lg">
                 + Tambah Grup
               </button>
 
@@ -679,9 +694,11 @@
 @endforeach
 
   </div>
-        
+  <p id="kosong" class="text-center text-sm text-gray-400 py-6" hidden>Belum ada produk di sini.</p>
 
 </div>
+
+@include('partials.menu_toolbar_js')
 
 
 <script>

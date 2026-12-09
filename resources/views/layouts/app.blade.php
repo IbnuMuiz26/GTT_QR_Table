@@ -47,7 +47,6 @@
     'done' => '<circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4"/>',
     'meja' => '<rect x="3" y="6" width="18" height="3" rx="1"/><line x1="6" y1="9" x2="6" y2="19"/><line x1="18" y1="9" x2="18" y2="19"/>',
     'toko' => '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9c0 1.7 1.3 3 2.7 3S9.3 10.7 9.3 9c0 1.7 1.3 3 2.7 3s2.7-1.3 2.7-3c0 1.7 1.3 3 2.7 3S20 10.7 20 9"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/>',
-    'globe' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z"/>',
     'menu' => '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 4v4l3-2 3 2V4"/>',
     'laporan' => '<line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="8"/><line x1="18" y1="20" x2="18" y2="14"/><line x1="4" y1="20" x2="20" y2="20"/>',
     'qr' => '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="18" width="2" height="2"/>',
@@ -68,7 +67,6 @@
   $allNavItems = [
     ['key'=>'pesanan','icon'=>'pesanan','label'=>'Pesanan','routeName'=>'staff.orders','url'=>route('staff.orders')],
     ['key'=>'kalkulator','icon'=>'kalkulator','label'=>'Kalkulator','action'=>'kalkulator'],
-    ['key'=>'katalog','icon'=>'globe','label'=>'Halaman Menu','routeName'=>'admin.katalog.form','url'=>route('admin.katalog.form'),'min'=>4],
     ['key'=>'meja','icon'=>'meja','label'=>'Meja & QR','routeName'=>'admin.tables','url'=>route('admin.tables'),'min'=>4],
     ['key'=>'menu','icon'=>'menu','label'=>'Menu','routeName'=>'admin.menus','url'=>route('admin.menus'),'min'=>4],
     ['key'=>'laporan','icon'=>'laporan','label'=>'Laporan','routeName'=>'staff.laporan','url'=>route('staff.laporan'),'min'=>4],
@@ -122,7 +120,7 @@
           <span x-show="hasUnread" x-cloak class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
         </button>
         <div x-show="notifPanelOpen" @click.outside="notifPanelOpen = false" x-cloak
-             class="absolute right-0 mt-2 bg-white text-slate-800 rounded-lg shadow-lg p-3 w-64 max-h-80 overflow-y-auto z-50 space-y-2">
+             class="absolute right-0 mt-2 bg-white text-slate-800 rounded-xl shadow-lg p-3 w-64 max-h-80 overflow-y-auto z-50 space-y-2">
           <div class="flex justify-between items-center mb-1">
             <h3 class="font-bold text-sm">Notifikasi</h3>
             @if($latestNotifs->count() && (int) auth()->user()->grade >= 4)
@@ -157,7 +155,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{!! $icons['gear'] !!}</svg>
         </button>
         <div x-show="settingsOpen" @click.outside="settingsOpen = false" x-cloak
-             class="absolute right-0 mt-2 bg-white text-slate-800 rounded-lg shadow-lg p-2 w-40 z-50 space-y-2">
+             class="absolute right-0 mt-2 bg-white text-slate-800 rounded-xl shadow-lg p-2 w-40 z-50 space-y-2">
           <button type="button" data-install-btn style="display:none" class="w-full bg-slate-800 text-white rounded px-3 py-2 text-sm">Pasang Aplikasi</button>
           <button onclick="location.reload()" class="w-full bg-slate-200 rounded px-3 py-2 text-sm">Refresh</button>
           <form method="POST" action="{{ route('logout') }}">
@@ -243,7 +241,7 @@
         <p>Android tidak mengizinkan web mencetak tanpa ketukan, jadi perlu satu ketukan per pesanan baru.</p>
       </div>
 
-      <p class="text-xs text-gray-500 mt-3">Pengaturan ini hanya berlaku di perangkat ini. Print otomatis jalan selama halaman kasir terbuka.</p>
+      <p class="text-xs text-gray-500 mt-3">Berlaku di perangkat ini. Print otomatis jalan saat halaman kasir terbuka.</p>
     </div>
   </div>
 
@@ -423,7 +421,7 @@ window.__markNotifSeen = function () {
   primary.forEach(item => {
     const active = isActive(item);
     const style = active ? 'style="color:var(--brand-primary)"' : '';
-    const cls = 'flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] ' + (active ? 'bg-slate-50' : 'text-slate-500');
+    const cls = 'flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] text-center leading-tight ' + (active ? 'bg-slate-50' : 'text-slate-500');
     if (item.action) {
       navHtml += `<button type="button" ${style} onclick="__bumpMenuUsage('${item.key}')" ${actionAttr(item)} class="${cls}">${svg(item.icon)}${item.label}</button>`;
     } else {
@@ -432,7 +430,7 @@ window.__markNotifSeen = function () {
   });
   if (rest.length > 0) {
     const moreActive = rest.some(isActive);
-    navHtml += `<button type="button" x-on:click="drawerOpen=true" class="flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] ${moreActive ? 'bg-slate-50' : 'text-slate-500'}">${svg('more')}Lainnya</button>`;
+    navHtml += `<button type="button" x-on:click="drawerOpen=true" class="flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] text-center leading-tight ${moreActive ? 'bg-slate-50' : 'text-slate-500'}">${svg('more')}Lainnya</button>`;
   }
   document.getElementById('bottom-nav').innerHTML = navHtml;
 

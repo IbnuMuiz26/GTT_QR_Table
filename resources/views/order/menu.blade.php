@@ -50,17 +50,19 @@
     justify-content:center;
 }
 </style>
+@include('partials.order_style')
 
 @php
 $menuJson = $menus->map(function ($m) {
     return [
         'id' => $m->id,
+        'soldOut' => $m->isSoldOut(),
         'name' => $m->name,
         'price' => $m->price,
         'promoPrice' => $m->promo_price,
         'category' => $m->category,
-        'image' => $m->image_url,
-        'image2' => $m->image_url_2,
+        'image' => $m->image_url ?: (is_file(public_path('img/katalog/' . $m->id . '.webp')) ? '/img/katalog/' . $m->id . '.webp' : null),
+        'photos' => array_values(array_filter([$m->image_url_2, $m->image_url_3])),
         'description' => $m->description,
         'groups' => $m->addonGroups->map(function ($g) {
             return [
@@ -79,52 +81,55 @@ $menuJson = $menus->map(function ($m) {
             ];
         })->values()->all(),
     ];
-})->values()->toJson();
+})->values()->toJson(JSON_HEX_APOS | JSON_HEX_TAG);
 @endphp
 
 <div x-data='cart({!! $menuJson !!})' class="max-w-md mx-auto pb-36">
-  <div class="pt-1 mb-4">
-    <h1 class="text-xl font-bold">Pesan Makanan</h1>
-    <p class="text-sm text-gray-500 mt-1">{{ $table->name }}</p>
+  @include('partials.order_steps', ['step' => 1])
+  <div class="o-hero mb-3">
+    <p class="text-xs font-semibold uppercase tracking-wide">{{ $table->name }}</p>
+    <h1 class="text-3xl font-extrabold leading-tight mt-1">Grab Your Meal! 🍜</h1>
+    {{-- Tagline dan hashtag sama dengan halaman Katalog (diatur staff). --}}
+    @php
+      $tagline = \App\Models\Setting::raw('katalog_tagline', 'Coffee shop');
+      $hashtag = \App\Models\Setting::raw('katalog_hashtag', '#BeBetterThanCommonPlace');
+    @endphp
+    @if($tagline)<p class="text-sm font-semibold mt-1">{{ $tagline }}</p>@endif
+    @if($hashtag)<span class="inline-block mt-2 -rotate-2 rounded-full px-3 py-1 text-xs font-bold text-white" style="background:#c9611f">{{ $hashtag }}</span>@endif
   </div>
 
   <div class="relative mb-4">
-    <input type="search" x-model.debounce.150ms="q" placeholder="Cari menu..." class="w-full border rounded-xl pl-10 pr-3 py-2.5 bg-white text-sm">
+    <input type="search" x-model.debounce.150ms="q" placeholder="Cari menu..." class="o-input pl-10 text-sm">
     <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
   </div>
   <p x-show="q.trim() && !visible.length" x-cloak class="text-center text-sm text-gray-500 py-8">Menu tidak ditemukan.</p>
 
-  <template x-for="cat in categories" :key="cat">
-    <div class="mb-5">
-      <h2 class="font-semibold text-base mb-2 px-1" x-text="cat"></h2>
-      <div class="space-y-2">
+  <div class="o-chips" x-show="categories.length > 1">
+    <template x-for="(cat, i) in categories" :key="cat">
+      <button type="button" x-text="cat" @click="document.getElementById('kat-' + i).scrollIntoView({behavior:'smooth'})"></button>
+    </template>
+  </div>
+
+  <template x-for="(cat, i) in categories" :key="cat">
+    <div class="o-kat mb-5" :id="'kat-' + i">
+      <h2 class="font-extrabold text-lg mb-2 px-1" x-text="cat"></h2>
+      <div class="grid grid-cols-2 gap-3">
         <template x-for="m in visible.filter(x=>x.category===cat)" :key="m.id">
-          <div class="bg-white rounded-xl shadow-sm overflow-hidden flex cursor-pointer active:bg-gray-50"
-               @click="openDetail(m)">
-            <img :src="m.image || 'https://placehold.co/120x120?text=No+Image'"
-                 class="w-28 h-28 object-cover shrink-0 bg-gray-100"
-                 :alt="m.name">
-            <div class="flex-1 p-3 min-w-0 flex flex-col justify-between">
-              <div>
-                <div class="font-semibold text-[15px] leading-tight" x-text="m.name"></div>
-                <div x-show="m.description" class="text-xs text-gray-500 mt-1 line-clamp-2" x-text="m.description"></div>
-              </div>
-              <div class="flex items-end justify-between gap-2 mt-2">
-                <div>
-                  <template x-if="m.promoPrice && m.promoPrice < m.price">
-                    <div>
-                      <div class="text-[11px] text-gray-400 line-through" x-text="rp(m.price)"></div>
-                      <div class="text-base font-bold" style="color:var(--brand-primary)" x-text="rp(m.promoPrice)"></div>
-                    </div>
-                  </template>
-                  <template x-if="!(m.promoPrice && m.promoPrice < m.price)">
-                    <span class="text-base font-bold" style="color:var(--brand-primary)" x-text="rp(m.price)"></span>
-                  </template>
+          <div class="o-card o-prod" @click="openDetail(m)">
+            <div class="relative">
+              <img :src="m.image || '/images/no-image.svg'" :alt="m.name" loading="lazy">
+              <span x-show="m.promoPrice && m.promoPrice < m.price && !m.soldOut" class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold rounded-full px-2 py-1">PROMO</span>
+              <div x-show="m.soldOut" class="absolute inset-0 flex items-center justify-center bg-white/70"><span class="bg-slate-800 text-white text-xs font-bold tracking-wide rounded-full px-3 py-1">HABIS</span></div>
+            </div>
+            <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+              <div class="font-semibold text-sm leading-tight" x-text="m.name"></div>
+              <div class="flex items-end justify-between gap-1">
+                <div class="min-w-0">
+                  <div x-show="m.promoPrice && m.promoPrice < m.price" class="text-[11px] text-gray-400 line-through" x-text="rp(m.price)"></div>
+                  <div class="text-sm font-bold" style="color:var(--brand-primary)" x-text="rp(effectivePrice(m))"></div>
                 </div>
-                <button type="button"
-                        @click.stop="openAdd(m)"
-                        class="w-9 h-9 text-white rounded-lg flex items-center justify-center text-2xl leading-none shadow-sm"
-                        style="background:var(--brand-primary)">+</button>
+                <button type="button" @click.stop="openAdd(m)" :aria-label="'Tambah ' + m.name" :disabled="m.soldOut"
+                        class="shrink-0 w-9 h-9 text-white rounded-full text-2xl leading-none disabled:opacity-30" style="background:var(--brand-primary)">+</button>
               </div>
             </div>
           </div>
@@ -139,8 +144,11 @@ $menuJson = $menus->map(function ($m) {
       <template x-if="activeMenu">
         <div>
           <div class="relative">
-            <img :src="activeMenu.image || 'https://placehold.co/600x360?text=No+Image'"
-                 class="w-full aspect-square object-cover bg-gray-100" :alt="activeMenu.name">
+            <div class="o-gal">
+              <template x-for="src in [activeMenu.image || '/images/no-image.svg', ...(activeMenu.photos || [])]" :key="src">
+                <img :src="src" :alt="activeMenu.name">
+              </template>
+            </div>
             <button type="button" @click="closeDetail()"
                     class="absolute top-3 left-3 w-10 h-10 rounded-full bg-white/90 text-gray-700 text-2xl shadow flex items-center justify-center">&larr;</button>
           </div>
@@ -157,13 +165,13 @@ $menuJson = $menus->map(function ($m) {
                 <span class="text-xl font-bold" style="color:var(--brand-primary)" x-text="rp(activeMenu.price)"></span>
               </template>
             </div>
-            <div class="mt-4 text-sm text-gray-500 leading-relaxed whitespace-pre-line" x-text="activeMenu.description || 'Tidak ada deskripsi menu.'"></div>
+            <div x-show="activeMenu.description" class="mt-4 text-sm text-gray-500 leading-relaxed whitespace-pre-line" x-text="activeMenu.description || ''"></div>
 
-            <button type="button" @click="closeDetail(); openAdd(activeMenu)"
-                    class="w-full mt-6 text-white rounded-xl py-3.5 font-semibold text-base"
-                    style="background:var(--brand-primary)">
-              <span x-show="activeMenu.groups && activeMenu.groups.length">Pilih Menu</span>
-              <span x-show="!activeMenu.groups || !activeMenu.groups.length">Tambah ke Keranjang</span>
+            <button type="button" @click="closeDetail(); openAdd(activeMenu)" :disabled="activeMenu.soldOut"
+                    class="o-btn mt-6 disabled:opacity-40">
+              <span x-show="activeMenu.soldOut">Sedang habis</span>
+              <span x-show="!activeMenu.soldOut && activeMenu.groups && activeMenu.groups.length">Pilih Menu</span>
+              <span x-show="!activeMenu.soldOut && (!activeMenu.groups || !activeMenu.groups.length)">Tambah ke Keranjang</span>
             </button>
           </div>
         </div>
@@ -190,9 +198,9 @@ $menuJson = $menus->map(function ($m) {
               <div class="flex items-center justify-between mt-3">
                 <span class="font-bold" style="color:var(--brand-primary)" x-text="rp(modalUnitPrice())"></span>
                 <div class="flex items-center gap-3">
-                  <button type="button" @click="qty = Math.max(1, qty - 1)" class="w-8 h-8 border border-gray-300 rounded-lg text-lg">-</button>
+                  <button type="button" @click="qty = Math.max(1, qty - 1)" class="o-step">-</button>
                   <span x-text="qty" class="w-5 text-center font-semibold"></span>
-                  <button type="button" @click="qty++" class="w-8 h-8 text-white rounded-lg text-lg" style="background:var(--brand-primary)">+</button>
+                  <button type="button" @click="qty++" class="o-step plus">+</button>
                 </div>
               </div>
             </div>
@@ -216,8 +224,7 @@ $menuJson = $menus->map(function ($m) {
 
           <div class="p-4 sticky bottom-0 bg-white border-t">
             <button type="button" @click="addToCart()" :disabled="!canAdd()"
-                    class="w-full disabled:bg-gray-300 text-white rounded-xl py-3.5 font-semibold"
-                    style="background:var(--brand-primary)">
+                    class="o-btn">
               Masukkan ke Keranjang - <span x-text="rp(modalUnitPrice() * qty)"></span>
             </button>
           </div>
@@ -254,9 +261,9 @@ $menuJson = $menus->map(function ($m) {
               <button type="button" @click="removeLine(l.key)" class="text-gray-400 hover:text-red-500 text-xl leading-none">&times;</button>
             </div>
             <div class="flex items-center justify-end gap-3 mt-3">
-              <button type="button" @click="changeLineQty(l.key, -1)" class="w-8 h-8 border rounded-lg">-</button>
+              <button type="button" @click="changeLineQty(l.key, -1)" class="o-step">-</button>
               <span class="w-5 text-center" x-text="l.qty"></span>
-              <button type="button" @click="changeLineQty(l.key, 1)" class="w-8 h-8 text-white rounded-lg" style="background:var(--brand-primary)">+</button>
+              <button type="button" @click="changeLineQty(l.key, 1)" class="o-step plus">+</button>
               <span class="font-bold ml-2" x-text="rp(l.qty * l.unitPrice)"></span>
             </div>
           </div>
@@ -269,8 +276,7 @@ $menuJson = $menus->map(function ($m) {
           <span class="font-bold text-lg" style="color:var(--brand-primary)" x-text="rp(total())"></span>
         </div>
         <button type="button" @click="cartOpen=false" :disabled="!count()"
-                class="w-full disabled:bg-gray-300 text-white rounded-xl py-3 font-semibold"
-                style="background:var(--brand-primary)">
+                class="o-btn">
           Lanjut Pesan
         </button>
       </div>
@@ -291,13 +297,12 @@ $menuJson = $menus->map(function ($m) {
     <div class="max-w-md mx-auto space-y-2">
       <div class="grid grid-cols-[20%_1fr] gap-2">
         <button type="button" @click="cartOpen=true"
-                class="relative w-full h-14 border rounded-xl p-3 font-semibold bg-white flex items-center justify-center gap-2"
-                style="border-color:var(--brand-primary);color:var(--brand-primary)">
+                class="o-btn2 relative h-14 !px-2">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 aspect-square shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 4h13m-9 0a1 1 0 100 2 1 1 0 000-2zm8 0a1 1 0 100 2 1 1 0 000-2z"/></svg>
           <span x-show="count()" x-cloak class="min-w-5 h-5 px-1 rounded-full text-[11px] text-white flex items-center justify-center"
                 style="background:var(--brand-primary)" x-text="count()"></span>
         </button>
-        <button :disabled="!count()" class="w-full disabled:bg-gray-300 text-white rounded-xl p-3 font-semibold" style="background:var(--brand-primary)">
+        <button :disabled="!count()" class="o-btn h-14">
           Pesan - <span x-text="rp(total())"></span>
         </button>
       </div>
@@ -366,6 +371,7 @@ function cart(menus) {
       const t = this.q.trim().toLowerCase();
       return t ? this.menus.filter(m => (m.name + ' ' + (m.description || '') + ' ' + m.category).toLowerCase().includes(t)) : this.menus;
     },
+    // Urutan menu dari server sudah mengikuti urutan section.
     get categories() {
       return [...new Set(this.visible.map(m => m.category))];
     },
@@ -392,6 +398,7 @@ function cart(menus) {
     },
 
     openAdd(m) {
+      if (m.soldOut) return;
       this.activeMenu = m;
       this.qty = 1;
 

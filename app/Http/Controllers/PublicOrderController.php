@@ -35,6 +35,7 @@ class PublicOrderController extends Controller {
         $total = 0; $rows = [];
         foreach ($items as $i) {
             if (!$m = $menus->get($i['id'])) continue;
+            if ($m->isSoldOut()) abort(422, "{$m->name} sedang habis. Hapus dari keranjang lalu coba lagi.");
             $selectedIds = collect($i['options'] ?? []);
             $usePromo = $m->promo_price && $m->promo_price > 0 && $m->promo_price < $m->price;
             $price = $usePromo ? $m->promo_price : $m->price;
@@ -71,6 +72,11 @@ class PublicOrderController extends Controller {
     public function menu($token) {
         $table = $this->table($token);
         $menus = Menu::where('is_available', true)->with('addonGroups.options')->orderBy('category')->orderBy('name')->get();
+        // Kategori mengikuti section yang diatur staff (urutan sama; tanpa section di paling akhir).
+        $sections = \App\Support\Katalog::sections();
+        $menus = $menus->each(fn ($m) => $m->category = \App\Support\Katalog::sectionOf($m, $sections))
+            ->sortBy(fn ($m) => ($i = array_search($m->category, $sections, true)) === false ? count($sections) : $i)
+            ->values();
         return view('order.menu', compact('table', 'menus'));
     }
 
@@ -123,7 +129,7 @@ class PublicOrderController extends Controller {
         $order = DB::transaction(function () use ($data, $rows, $total, $table, $device) {
             $o = Order::create([
                 'code' => (\App\Support\CurrentStore::code() ?: \App\Support\StoreCode::code()) . now()->format('ymd') . strtoupper(Str::random(4)),
-                'dining_table_id' => $table->id, 'customer_name' => $data['customer_name'],
+                'dining_table_id' => $table->id, 'table_name' => $table->name, 'customer_name' => $data['customer_name'],
                 'customer_phone' => WhatsApp::normalize($data['customer_phone'] ?? null),
                 'note' => $data['note'] ?? null, 'total' => $total,
                 'payment_method' => $data['payment_method'], 'device_id' => $device,

@@ -2,7 +2,7 @@
 @section('title', 'Reprint')
 @section('content')
 <h1 class="text-xl font-bold mb-3">Reprint Pesanan</h1>
-<form method="GET" class="bg-white p-4 rounded-lg shadow flex gap-2 max-w-lg">
+<form method="GET" class="bg-white p-4 rounded-xl shadow flex gap-2 max-w-lg">
   <input name="code" @if(auth()->user()->role === 'admin') list="codes" @endif placeholder="Ketik kode pesanan" class="flex-1 border rounded p-2 font-mono uppercase" autocomplete="off" required>
   @if(auth()->user()->role === 'admin')
   <datalist id="codes">

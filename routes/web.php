@@ -12,8 +12,9 @@ Route::post('/login/toko', [AuthController::class, 'toko'])->middleware('throttl
 Route::post('/login/nama', [AuthController::class, 'lookup'])->middleware('throttle:login-lookup')->name('login.lookup');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::get('/katalog/{code?}', [\App\Http\Controllers\KatalogController::class, 'show'])->name('katalog');
-// Alamat lama halaman menu dialihkan ke /katalog
+Route::get('/beranda/{code?}', [\App\Http\Controllers\KatalogController::class, 'show'])->name('katalog');
+// Alamat lama (/katalog dan /menu) dialihkan ke /beranda supaya tautan yang sudah dibagikan tetap jalan
+Route::get('/katalog/{code?}', fn ($code = null) => redirect()->route('katalog', ['code' => $code]));
 Route::get('/menu/{kode?}', fn ($kode = null) => redirect()->route('katalog', ['code' => $kode]));
 Route::get('/menu-img/{menu}/{slot}', [PublicOrderController::class, 'menuImage'])->whereNumber('slot')->name('menu.image');
 Route::middleware(['store.route', 'throttle:300,1'])->group(function () {
@@ -47,6 +48,7 @@ Route::middleware(['auth', 'role:karyawan,admin'])->prefix('staff')->name('staff
     Route::post('/notifikasi', [NotificationController::class, 'store'])->name('notifikasi.store');
     Route::delete('/notifikasi/{notif}', [NotificationController::class, 'destroy'])->name('notifikasi.destroy');
     Route::delete('/notifikasi', [NotificationController::class, 'clear'])->name('notifikasi.clear');
+    Route::post('/habis/{menu}', [StaffController::class, 'habisToggle'])->middleware('throttle:30,1')->name('habis.toggle');
     Route::get('/shift', [StaffController::class, 'shift'])->name('shift');
     Route::post('/shift/buka', [StaffController::class, 'openShift'])->name('shift.open');
     Route::post('/shift/tutup', [StaffController::class, 'closeShift'])->name('shift.close');
@@ -74,10 +76,12 @@ Route::middleware(['auth', 'role:admin', 'grade:4'])->prefix('admin')->name('adm
     Route::post('/meja', [AdminController::class, 'tableStore'])->name('tables.store');
     Route::put('/meja/{table}', [AdminController::class, 'tableUpdate'])->name('tables.update');
     Route::delete('/meja/{table}', [AdminController::class, 'tableDestroy'])->name('tables.destroy');
+    Route::post('/meja/{table}/nonaktif', [AdminController::class, 'tableDeactivate'])->name('tables.deactivate');
     Route::get('/qr', fn () => redirect()->route('admin.tables', ['tab' => 'qr']))->name('qr');
     Route::get('/qr/print', [AdminController::class, 'qrPrint'])->name('qr.print');
     Route::get('/menu', [AdminController::class, 'menus'])->name('menus');
     Route::post('/menu', [AdminController::class, 'menuStore'])->name('menus.store');
+    Route::post('/menu/{menu}/section', [AdminController::class, 'menuSection'])->name('menus.section');
     Route::put('/menu/{menu}', [AdminController::class, 'menuUpdate'])->name('menus.update');
     Route::delete('/menu/{menu}', [AdminController::class, 'menuDestroy'])->name('menus.destroy');
     Route::post('/menu/{menu}/addon-group', [AdminController::class, 'addonGroupStore'])->name('menus.addonGroup.store');

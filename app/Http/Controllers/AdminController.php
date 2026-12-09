@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use Illuminate\Support\Facades\Storage;
 use App\Models\{DiningTable, Menu, Order, Shift, User, MenuAddonGroup, MenuAddonOption, MenuImage, Setting};
 use Illuminate\Http\Request;
+use App\Support\Katalog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,9 +21,17 @@ class AdminController extends Controller {
         if ($r->boolean('regen')) $table->update(['token' => Str::random(24)]);
         return back()->with('ok', 'Meja diupdate');
     }
-    public function tableDestroy(DiningTable $table) {
-        try { $table->delete(); } catch (\Throwable $e) { return back()->withErrors(['name' => 'Meja sudah punya pesanan, nonaktifkan saja.']); }
+    public function tableDestroy(Request $r, DiningTable $table) {
+        // Meja berpesanan: minta konfirmasi lewat notifikasi (Hapus, Ya nonaktifkan, x). Pesanan lama tetap ada.
+        if (!$r->boolean('force') && $table->orders()->exists()) {
+            return back()->with('meja_nonaktif', ['id' => $table->id, 'name' => $table->name]);
+        }
+        $table->delete();
         return back()->with('ok', 'Meja dihapus');
+    }
+    public function tableDeactivate(DiningTable $table) {
+        $table->update(['is_active' => false]);
+        return back()->with('ok', 'Meja ' . $table->name . ' dinonaktifkan');
     }
     public function qrPrint(Request $r) {
         $q = DiningTable::where('is_active', true)->orderBy('name');
@@ -167,6 +176,12 @@ class AdminController extends Controller {
 
         return back()->with('ok', 'Menu dan tambahan berhasil disimpan.' . MenuImage::pesanCutout());
     }
+    public function menuSection(Request $r, Menu $menu) {
+        $d = $r->validate(['section' => ['required', \Illuminate\Validation\Rule::in(Katalog::sections())]]);
+        $menu->update(['category' => $d['section']]);
+        return back()->with('ok', $menu->name . ' dipindah ke ' . $d['section']);
+    }
+
     public function menuDestroy(Menu $menu) {
         foreach ([$menu->image_url, $menu->image_url_2, $menu->image_url_3] as $url) {
             if ($url && str_starts_with($url, '/storage/')) {

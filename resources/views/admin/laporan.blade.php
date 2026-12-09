@@ -41,7 +41,7 @@
   @if($summary['total'] > 0)
   <div class="bg-white rounded-xl shadow p-3 col-span-2 md:col-span-3">
     <div class="flex justify-between text-xs text-gray-500 mb-1"><span>Cash {{ 100 - $summary['qris_pct'] }}%</span><span>QRIS {{ $summary['qris_pct'] }}%</span></div>
-    <div class="h-2.5 rounded-full bg-emerald-500 overflow-hidden"><div class="h-full bg-blue-600" style="width: {{ $summary['qris_pct'] }}%"></div></div>
+    <div class="h-2.5 rounded-full bg-emerald-500 overflow-hidden"><div class="h-full bg-slate-800" style="width: {{ $summary['qris_pct'] }}%"></div></div>
   </div>
   @endif
 </div>
@@ -54,7 +54,7 @@
       @foreach($hourly as $h)
         <div class="flex-1 flex flex-col items-center justify-end h-full min-w-0" title="{{ sprintf('%02d:00', $h['h']) }} · {{ $h['n'] }} struk · {{ $rp($h['total']) }}">
           <div class="text-[10px] text-gray-500 mb-0.5">{{ $h['n'] ?: '' }}</div>
-          <div class="w-full rounded-t {{ $h['total'] ? 'bg-blue-600' : 'bg-gray-200' }}" style="height: {{ max(3, round($h['total'] / $maxHour * 100)) }}%"></div>
+          <div class="w-full rounded-t {{ $h['total'] ? 'bg-slate-800' : 'bg-gray-200' }}" style="height: {{ max(3, round($h['total'] / $maxHour * 100)) }}%"></div>
           <div class="text-[10px] text-gray-500 mt-1">{{ sprintf('%02d', $h['h']) }}</div>
         </div>
       @endforeach

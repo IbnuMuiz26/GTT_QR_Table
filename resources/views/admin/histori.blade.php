@@ -84,7 +84,7 @@
         @endif
       </div>
     @endforeach
-    <p x-show="counts[tab] === 0" x-cloak class="text-center text-sm text-gray-500 bg-white rounded-xl shadow-sm py-10">Tidak ada pesanan di tab ini untuk rentang tanggal tersebut.</p>
+    <p x-show="counts[tab] === 0" x-cloak class="text-center text-sm text-gray-500 bg-white rounded-xl shadow-sm py-10">Tidak ada pesanan.</p>
   </div>
 </div>
 @endsection
