@@ -3,7 +3,7 @@
 @section('content')
 @if($tab !== 'section')
 <h1 class="text-xl font-bold mb-1">Katalog</h1>
-<p class="text-sm text-gray-500 mb-3">Atur tampilan halaman utama website, mulai dari banner, informasi, hingga konten yang ditampilkan kepada pengunjung.</p>
+<p class="text-sm text-gray-500 mb-3">Atur tampilan halaman katalog.</p>
 @endif
 @include('partials.katalog_tabs', ['aktif' => $tab])
 
@@ -14,7 +14,7 @@
 <form method="POST" action="{{ route('admin.katalog.sections') }}" class="bg-white rounded-lg shadow p-4 space-y-3 max-w-md" id="form-section">
   @csrf
   <h2 class="font-semibold">Kategori (jenis produk)</h2>
-  <p class="text-xs text-gray-500">Urutan di sini adalah urutan di halaman menu. Ganti nama ikut memindahkan produknya. Produk dari kategori yang dihapus tampil di "Lainnya".</p>
+  <p class="text-xs text-gray-500">Urutan di sini = urutan di menu. Kategori yang dihapus masuk ke "Lainnya".</p>
   <div class="space-y-2" data-list>
     @foreach(old('sections', array_map(fn ($n) => ['lama' => $n, 'nama' => $n], $sections)) as $i => $row)
       <div class="flex items-center gap-1" data-row>
@@ -35,7 +35,7 @@
     <button type="button" data-del class="text-red-600 text-xs px-2">Hapus</button>
   </div></template>
   <button type="button" data-add class="w-full border rounded p-2 text-sm">+ Tambah kategori</button>
-  @if($jumlah['Lainnya'] ?? 0)<p class="text-xs text-orange-700">{{ $jumlah['Lainnya'] }} produk belum punya kategori. Pilih di tab Produk.</p>@endif
+  @if($jumlah['Lainnya'] ?? 0)<p class="text-xs text-orange-700">{{ $jumlah['Lainnya'] }} produk belum berkategori.</p>@endif
   <button class="w-full bg-slate-800 text-white rounded p-2">Simpan kategori</button>
 </form>
 @else
@@ -74,12 +74,12 @@
       <label class="text-sm block">Buka<input type="time" name="buka" value="{{ old('buka', $buka) }}" class="w-full border rounded p-2 mt-1"></label>
       <label class="text-sm block">Tutup<input type="time" name="tutup" value="{{ old('tutup', $tutup) }}" class="w-full border rounded p-2 mt-1"></label>
     </div>
-    <p class="text-xs text-gray-500">Tutup tengah malam: isi 00:00. Kosongkan keduanya untuk menyembunyikan jam.</p>
+    <p class="text-xs text-gray-500">Kosongkan keduanya untuk menyembunyikan jam.</p>
   </div>
 
   <div class="bg-white rounded-lg shadow p-4 space-y-3" id="form-link">
     <h2 class="font-semibold">Link di header</h2>
-    <p class="text-xs text-gray-500">Maksimal 8. Link pertama jadi tombol utama. Alamat bisa berupa link web atau email.</p>
+    <p class="text-xs text-gray-500">Maks. 8. Link pertama jadi tombol utama.</p>
     <div class="space-y-2" data-list>
       @foreach(old('links', $links) as $i => $l)
         <div class="border rounded-lg p-2 space-y-2" data-row>
@@ -107,7 +107,7 @@
 
   <div class="bg-white rounded-lg shadow p-4 space-y-2">
     <h2 class="font-semibold">Menu andalan</h2>
-    <p class="text-xs text-gray-500">Menu yang dicentang tampil paling atas di kategorinya dengan label Andalan. Menu yang tidak tersedia tidak ditampilkan.</p>
+    <p class="text-xs text-gray-500">Yang dicentang tampil paling atas dengan label Andalan.</p>
     <div class="max-h-64 overflow-y-auto space-y-1 border rounded p-2">
       @foreach($menusAll as $m)
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="andalan[]" value="{{ $m->id }}" @checked(in_array($m->id, old('andalan', $andalan)))> {{ $m->name }} <span class="text-gray-400 text-xs">{{ $m->category }}</span></label>

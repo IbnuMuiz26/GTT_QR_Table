@@ -7,7 +7,7 @@
 @include('partials.order_steps', ['step' => 3])
 <div class="o-card p-6 text-center space-y-3">
   <h1 class="text-lg font-bold">Scan untuk bayar</h1>
-  <p class="text-sm text-gray-500">{{ $order->code }} · Rp {{ number_format($order->total,0,',','.') }}</p>
+  <p class="text-sm text-gray-500 font-mono">{{ $order->code }}</p>
   <div id="qr-box" class="{{ $hasQr ? '' : 'hidden' }}">
     @include('partials.qris_logo')
     <div class="mt-3 inline-block rounded-2xl border-4 p-2 bg-white" style="border-color:var(--brand-primary)">
