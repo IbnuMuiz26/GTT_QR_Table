@@ -62,7 +62,7 @@ class MenuImage extends Model {
         static::$cutoutHasil = null;
         return match ($h) {
             'ok' => ' Latar foto dihapus.',
-            'gagal' => ' Latar foto tidak bisa dihapus, memakai foto asli.',
+            'gagal' => ' Latar foto tidak bisa dihapus, memakai foto asli pada Beranda.',
             default => '',
         };
     }
